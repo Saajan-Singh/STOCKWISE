@@ -1,0 +1,48 @@
+import React from 'react';
+import { PanelHeader } from './PanelControls.jsx';
+import styles from './dashboard.module.css';
+
+const healthStatuses = [
+  { key: 'healthy', label: 'Healthy', color: '#2e784b' },
+  { key: 'reorder', label: 'Reorder', color: '#c58232' },
+  { key: 'critical', label: 'Critical', color: '#b64430' },
+  { key: 'noData', label: 'No Data', color: '#8298ad' },
+];
+
+export default function InventoryHealthCard({ counts, total, riskBuffer }) {
+  const healthy = total ? Math.round(counts.healthy / total * 100) : 0;
+  const segments = healthStatuses.map((status, index) => ({
+    ...status,
+    length: total ? counts[status.key] / total * 100 : 0,
+    offset: total ? healthStatuses.slice(0, index).reduce((sum, previous) => sum + counts[previous.key], 0) / total * 100 : 0,
+  }));
+
+  return (
+    <section className={styles.panel} aria-labelledby="health-heading">
+      <PanelHeader id="health-heading" icon="donut_large" title="Inventory health"><span className={styles.panelMeta}>{total} SKUs</span></PanelHeader>
+      <div className={styles.healthBody}>
+        <div className={styles.donut} role="img" aria-label={`${healthy}% of tracked inventory items are healthy`}>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="41" fill="none" stroke="#e5ecf3" strokeWidth="14" />
+            {segments.filter(segment => segment.length > 0).map(segment => (
+              <circle key={segment.key} cx="50" cy="50" r="41" stroke={segment.color} strokeWidth="14" fill="none"
+                pathLength="100" strokeDasharray={`${segment.length} ${100 - segment.length}`}
+                strokeDashoffset={-segment.offset} transform="rotate(-90 50 50)" />
+            ))}
+          </svg>
+          <div className={styles.donutLabel}><strong>{healthy}%</strong><span>Healthy</span></div>
+        </div>
+        <ul className={styles.healthLegend}>
+          {healthStatuses.map(({ key, label }) => (
+            <li key={key} data-tone={key}>
+              <span className={styles.statusDot} aria-hidden="true" />
+              <span>{label}</span>
+              <strong>{counts[key]}</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <footer className={styles.panelFooter}>Critical risk buffer:<strong data-tone="critical">{riskBuffer}</strong></footer>
+    </section>
+  );
+}

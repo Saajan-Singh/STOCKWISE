@@ -1,4 +1,6 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": true,
   "redirects": [
@@ -6,6 +8,17 @@
       "source": "/",
       "destination": "/landing-page/",
       "permanent": true
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/assets/logo-icon.png",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/inventory",
+      "destination": "/dashboard/"
     }
   ]
 }

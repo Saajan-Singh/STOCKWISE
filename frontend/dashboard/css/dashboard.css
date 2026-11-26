@@ -279,24 +279,31 @@ button {
    4. LAYOUT — SIDEBAR + MAIN
    ---------------------------------------------------------------- */
 .dashboard-layout {
+  --layout-gutter: 24px;
   display: flex;
   flex: 1;
+  align-items: stretch;
+  min-height: 0;
+  gap: var(--layout-gutter);
+  padding: var(--layout-gutter);
   overflow: hidden;
+  background-color: #f4f5f7;
+}
+
+@media (max-width: 768px) {
+  .dashboard-layout { --layout-gutter: var(--margin-mobile); }
 }
 
 /* ── Sidebar ── */
 .sidebar {
   display: none;
   flex-direction: column;
-  width: 256px;
-  border: var(--border-width) solid var(--primary);
+  width: 216px;
+  border: var(--border-width) solid #131a22;
   background-color: var(--surface);
-  padding: var(--stack-lg) 0;
+  padding: 24px var(--stack-md);
   flex-shrink: 0;
   overflow-y: auto;
-  margin-top: var(--margin-desktop);
-  margin-bottom: var(--margin-desktop);
-  margin-left: var(--margin-desktop);
 }
 
 @media (min-width: 769px) {
@@ -304,13 +311,16 @@ button {
 }
 
 .sidebar__header {
-  padding: 0 var(--margin-desktop) var(--stack-lg);
+  padding-bottom: 24px;
+  overflow-wrap: anywhere;
 }
 
 .sidebar__title {
   font-family: var(--font-headline);
-  font-size: var(--fs-headline-md);
+  font-size: var(--fs-body-lg);
   font-weight: 700;
+  line-height: var(--lh-headline);
+  text-wrap: balance;
   color: var(--primary);
 }
 
@@ -329,14 +339,14 @@ button {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  list-style: none;
 }
 
 .sidebar__link {
   display: flex;
   align-items: center;
-  gap: var(--stack-md);
-  padding: var(--stack-md);
-  margin: 0 8px;
+  gap: 12px;
+  padding: 12px;
   font-family: var(--font-headline);
   font-size: var(--fs-label-caps);
   font-weight: 700;
@@ -363,28 +373,29 @@ button {
 }
 
 .sidebar__link .material-symbols-outlined {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
   font-size: 20px;
 }
 
 /* ── Main Content ── */
 .dashboard-main {
   flex: 1;
-  overflow: hidden;
-  padding: var(--margin-desktop);
-  background-color: var(--surface-container-lowest);
+  min-width: 0;
+  container-type: inline-size;
 }
 
-@media (max-width: 768px) {
-  .dashboard-main { padding: var(--margin-mobile); }
+.dashboard-main__scroll {
+  height: 100%;
+  /* Keep the scrollbar in the outer gutter. */
+  margin-inline-end: calc(-1 * var(--layout-gutter));
+  overflow: auto;
 }
 
 .dashboard-main__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--stack-lg);
-  height: 100%;
+  width: min(100%, 100cqw);
 }
 
 /* ----------------------------------------------------------------
@@ -517,399 +528,6 @@ button {
   font-size: 16px;
   line-height: 1;
   display: inline-block;
-}
-
-/* ----------------------------------------------------------------
-   6. STAT TILES  (Cargo-tag clipped corners)
-   ---------------------------------------------------------------- */
-.stat-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--gutter);
-}
-
-@media (max-width: 768px) {
-  .stat-tiles { grid-template-columns: 1fr; }
-}
-
-.cargo-tag {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
-  background-color: var(--primary);
-  padding: 2px;
-}
-
-.cargo-tag__inner {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
-  background-color: var(--surface);
-  height: 100%;
-  padding: var(--stack-md);
-  border: var(--border-width) solid var(--primary);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 140px;
-}
-
-.stat-tile__label {
-  font-family: var(--font-headline);
-  font-size: var(--fs-label-caps);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--outline);
-  border-bottom: 1px solid var(--outline-variant);
-  padding-bottom: 8px;
-  margin-bottom: 16px;
-}
-
-.stat-tile__body {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.stat-tile__value {
-  font-family: var(--font-mono);
-  font-size: var(--fs-display-lg);
-  font-weight: 700;
-  line-height: var(--lh-display);
-  letter-spacing: -0.02em;
-  color: var(--primary);
-}
-
-.stat-tile__value--amber {
-  color: var(--secondary-container);
-}
-
-.stat-tile__value--red {
-  color: var(--error);
-}
-
-.stat-tile__icon {
-  font-family: 'Material Symbols Outlined';
-  font-size: 36px;
-  line-height: 1;
-  display: inline-block;
-}
-
-.stat-tile__icon--default {
-  color: var(--outline-variant);
-  font-variation-settings: 'FILL' 0;
-}
-
-.stat-tile__icon--amber {
-  color: var(--secondary-container);
-  font-variation-settings: 'FILL' 0;
-}
-
-.stat-tile__icon--red {
-  color: var(--error);
-  font-variation-settings: 'FILL' 1;
-}
-
-/* ----------------------------------------------------------------
-   7. INVENTORY TABLE SECTION
-   ---------------------------------------------------------------- */
-.inventory-section {
-  background-color: var(--surface);
-  border: var(--border-width) solid var(--primary);
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.inventory-section__header {
-  border-bottom: var(--border-width) solid var(--primary);
-  padding: var(--stack-md);
-  background-color: var(--surface-container);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.inventory-section__title {
-  font-family: var(--font-headline);
-  font-size: var(--fs-headline-md);
-  font-weight: 700;
-  color: var(--primary);
-}
-
-/* Table */
-.inv-table-wrap {
-  overflow-x: auto;
-  overflow-y: auto;
-  width: 100%;
-  flex: 1;
-  min-height: 0;
-}
-
-.inv-table {
-  width: 100%;
-  text-align: left;
-  border-collapse: collapse;
-}
-
-.inv-table thead tr {
-  border-bottom: var(--border-width) solid var(--primary);
-  background-color: var(--surface-container-lowest);
-}
-
-.inv-table th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background-color: var(--surface-container-lowest);
-  box-shadow: 0 1px 0 0 var(--primary);
-  padding: var(--stack-sm) var(--stack-md);
-  font-family: var(--font-headline);
-  font-size: var(--fs-label-caps);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--outline);
-  white-space: nowrap;
-}
-
-/* Column widths */
-.inv-table th:nth-child(1) { width: 22%; }
-.inv-table th:nth-child(2) { width: 13%; }
-.inv-table th:nth-child(3) { width: 10%; }
-.inv-table th:nth-child(4) { width: 12%; }
-.inv-table th:nth-child(5) { width: 10%; }
-.inv-table th:nth-child(6) { width: 20%; }
-.inv-table th:nth-child(7) { width: 13%; }
-
-/* Rows */
-.inv-row {
-  border-bottom: 1px solid var(--outline-variant);
-  transition: background-color var(--transition-fast);
-  position: relative;
-}
-
-.inv-row:hover {
-  background-color: var(--surface-container-low);
-}
-
-.inv-row--alt {
-  background-color: #f4f6fc;
-}
-
-.inv-row--alt:hover {
-  background-color: var(--surface-container-low);
-}
-
-/* Cells */
-.inv-cell {
-  padding: var(--stack-sm) var(--stack-md);
-  vertical-align: middle;
-}
-
-.inv-cell--name {
-  font-family: var(--font-body);
-  font-size: var(--fs-body-lg);
-  font-weight: 500;
-  color: var(--primary);
-  position: relative;
-}
-
-.inv-cell__name-wrap {
-  padding-left: 12px;
-}
-
-.inv-cell--sku {
-  font-family: var(--font-mono);
-  font-size: var(--fs-data-mono);
-  color: var(--on-surface-variant);
-}
-
-.inv-cell--stock,
-.inv-cell--avg,
-.inv-cell--rop {
-  font-family: var(--font-mono);
-  font-size: var(--fs-data-mono);
-  color: var(--on-surface);
-  white-space: nowrap;
-}
-
-/* Critical row left-bar indicator */
-.row-critical-bar {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background-color: var(--error);
-}
-
-/* ----------------------------------------------------------------
-   8. STOCK POSITION GAUGE
-   ---------------------------------------------------------------- */
-.stock-gauge {
-  width: 128px;
-  height: 16px;
-  border: var(--border-width) solid var(--primary);
-  display: flex;
-  position: relative;
-  background-color: var(--surface-container-lowest);
-  overflow: hidden;
-}
-
-.gauge-zone {
-  flex: 1;
-}
-
-.gauge-zone--critical {
-  background-color: var(--error);
-  opacity: 0.2;
-}
-
-.gauge-zone--reorder {
-  background-color: var(--secondary-container);
-  opacity: 0.2;
-}
-
-.gauge-zone--healthy {
-  background-color: var(--tertiary-fixed);
-  opacity: 0.2;
-}
-
-/* Marker */
-.gauge-marker {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  border-left: 1px solid var(--primary);
-  border-right: 1px solid var(--primary);
-  animation: slideInMarker 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  opacity: 0;
-}
-
-.gauge-marker--critical {
-  background-color: var(--error);
-}
-
-.gauge-marker--reorder {
-  background-color: var(--secondary);
-}
-
-.gauge-marker--healthy {
-  background-color: var(--on-tertiary-fixed-variant);
-}
-
-@keyframes slideInMarker {
-  from { transform: translateX(-12px); opacity: 0; }
-  to   { transform: translateX(0);     opacity: 1; }
-}
-
-.gauge-placeholder {
-  font-family: var(--font-mono);
-  font-size: var(--fs-data-mono);
-  color: var(--outline);
-}
-
-/* ----------------------------------------------------------------
-   9. STATUS BADGES (clipped corner — cargo tag style)
-   ---------------------------------------------------------------- */
-.status-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  font-family: var(--font-headline);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: 1px solid var(--primary);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
-  white-space: nowrap;
-}
-
-.status-tag--critical {
-  background-color: var(--error-container);
-  color: var(--on-error-container);
-}
-
-.status-tag--reorder {
-  background-color: var(--secondary-fixed);
-  color: var(--secondary);
-}
-
-.status-tag--healthy {
-  background-color: var(--tertiary-fixed);
-  color: var(--on-tertiary-fixed);
-}
-
-.status-tag--insufficient-data {
-  background-color: var(--surface-container-highest);
-  color: var(--outline);
-}
-
-/* ----------------------------------------------------------------
-   10. EMPTY STATE
-   ---------------------------------------------------------------- */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--stack-md);
-  padding: 60px var(--margin-desktop);
-  text-align: center;
-}
-
-.empty-state__icon {
-  font-family: 'Material Symbols Outlined';
-  font-variation-settings: 'FILL' 0;
-  font-size: 56px;
-  color: var(--outline-variant);
-  line-height: 1;
-  display: inline-block;
-}
-
-.empty-state__heading {
-  font-family: var(--font-headline);
-  font-size: var(--fs-headline-md);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--primary);
-}
-
-.empty-state__body {
-  font-family: var(--font-body);
-  font-size: var(--fs-body-md);
-  color: var(--on-surface-variant);
-  max-width: 400px;
-}
-
-.empty-state__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-headline);
-  font-size: var(--fs-label-caps);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  background-color: var(--secondary-container);
-  color: var(--primary);
-  border: var(--border-width) solid var(--primary);
-  padding: 10px 24px;
-  box-shadow: 2px 2px 0 0 var(--primary);
-  cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.empty-state__btn:hover {
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 0 var(--primary);
-}
-
-.empty-state__btn .material-symbols-outlined {
-  font-size: 18px;
-  font-variation-settings: 'FILL' 1;
 }
 
 /* ----------------------------------------------------------------
@@ -1127,16 +745,4 @@ button {
 :focus-visible {
   outline: 2px solid var(--warehouse-amber);
   outline-offset: 2px;
-}
-
-/* ----------------------------------------------------------------
-   15. RESPONSIVE TABLE — scroll hint
-   ---------------------------------------------------------------- */
-@media (max-width: 900px) {
-  .inv-table th:nth-child(4),
-  .inv-table th:nth-child(5),
-  .inv-cell--avg,
-  .inv-cell--rop {
-    display: none;
-  }
 }

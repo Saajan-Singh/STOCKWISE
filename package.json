@@ -5,6 +5,8 @@
   "description": "StockWise root package scripts",
   "scripts": {
     "dev": "npm --prefix backend run dev",
-    "start": "npm --prefix backend start"
+    "start": "npm --prefix backend start",
+    "dev:frontend": "npm --prefix frontend run dev --",
+    "build": "npm --prefix frontend run build"
   }
 }

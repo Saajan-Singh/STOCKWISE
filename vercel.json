@@ -1,22 +1,25 @@
 {
+  "installCommand": "npm --prefix frontend ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
   "cleanUrls": true,
   "trailingSlash": true,
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
-      "destination": "/frontend/landing-page/index.html"
+      "destination": "/landing-page/",
+      "permanent": true
     },
     {
-      "source": "/login",
-      "destination": "/frontend/login/index.html"
-    },
+      "source": "/favicon.ico",
+      "destination": "/assets/logo-icon.png",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
     {
-      "source": "/signup",
-      "destination": "/frontend/signup/index.html"
-    },
-    {
-      "source": "/dashboard",
-      "destination": "/frontend/dashboard/index.html"
+      "source": "/inventory",
+      "destination": "/dashboard/"
     }
   ]
 }

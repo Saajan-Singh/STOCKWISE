@@ -1,15 +1,4 @@
-/**
- * StockWise — dashboard.js
- * ========================
- * Rendering and event wiring ONLY.
- * No math — delegates to Forecast (forecast.js).
- * No direct localStorage — delegates to Storage (storage.js).
- * No CRUD logic — delegates to Items/Sales (items.js, sales.js).
- *
- * Session keys (loggedInOwnerName, loggedInBusinessName) are read
- * from localStorage directly as a Phase 1 auth stand-in, consistent
- * with how the rest of the project does session management.
- */
+/** Existing dashboard session and inventory form handlers. */
 
 (function () {
   'use strict';
@@ -19,7 +8,6 @@
      ================================================================ */
   var KEY_OWNER_NAME = 'loggedInOwnerName';
   var KEY_BIZ_NAME   = 'loggedInBusinessName';
-  var COLD_START_MIN = 3; /* min sale records before forecasting */
 
   /* ================================================================
      SESSION CHECK
@@ -51,11 +39,11 @@
     if (welcomeBiz) welcomeBiz.textContent     = displayBiz + ' — Dashboard';
     if (navbarUserLabel) navbarUserLabel.textContent = displayName;
     if (noSessionSection) noSessionSection.classList.remove('visible');
-    if (dashboardContent) dashboardContent.style.display = '';
+    if (dashboardContent) dashboardContent.hidden = false;
   } else {
     if (noSessionSection) noSessionSection.classList.add('visible');
     if (navbarUserLabel) navbarUserLabel.textContent = '';
-    if (dashboardContent) dashboardContent.style.display = 'none';
+    if (dashboardContent) dashboardContent.hidden = true;
   }
 
   /* ================================================================
@@ -75,180 +63,6 @@
       }
       window.location.href = '/login/';
     });
-  }
-
-  /* ================================================================
-     STAT TILES
-     ================================================================ */
-  var tileTotal    = document.getElementById('stat-total');
-  var tileReorder  = document.getElementById('stat-reorder');
-  var tileCritical = document.getElementById('stat-critical');
-
-  /* ================================================================
-     INVENTORY TABLE
-     ================================================================ */
-  var tableBody    = document.getElementById('inventory-tbody');
-  var emptyState   = document.getElementById('empty-state');
-
-  /**
-   * Compute enriched data for every item (status, avg demand, rop)
-   * and return a sorted array ready for rendering.
-   */
-  function computeItemData() {
-    var items = Storage.getItems();
-    var enriched = [];
-
-    for (var i = 0; i < items.length; i++) {
-      var item  = items[i];
-      var sales = Storage.getSalesForItem(item.id);
-
-      var record = {
-        item:           item,
-        sales:          sales,
-        avgDemand:      0,
-        rop:            0,
-        status:         'insufficient-data',
-        salesCount:     sales.length,
-        currentStock:   Number(item.currentStock) || 0,
-        safetyStock:    Number(item.safetyStock)  || 0,
-        leadTimeDays:   Number(item.leadTimeDays)  || 0
-      };
-
-      /* Cold-start: fewer than 3 sales → insufficient data */
-      if (sales.length >= COLD_START_MIN) {
-        record.avgDemand = Forecast.movingAverageDemand(sales, 14);
-        record.rop       = Forecast.reorderPoint(
-          record.avgDemand, record.leadTimeDays, record.safetyStock
-        );
-        record.status    = Forecast.getStockStatus(record.currentStock, record.rop);
-      }
-
-      enriched.push(record);
-    }
-
-    /* Sort: critical first, then reorder, then insufficient-data, then healthy */
-    var ORDER = { 'critical': 0, 'reorder': 1, 'insufficient-data': 2, 'healthy': 3 };
-    enriched.sort(function (a, b) {
-      return (ORDER[a.status] || 9) - (ORDER[b.status] || 9);
-    });
-
-    return enriched;
-  }
-
-  /* ================================================================
-     RENDER — STAT TILES
-     ================================================================ */
-  function renderStats(data) {
-    var total    = data.length;
-    var reorder  = 0;
-    var critical = 0;
-
-    for (var i = 0; i < data.length; i++) {
-      if (data[i].status === 'reorder')  reorder++;
-      if (data[i].status === 'critical') critical++;
-    }
-
-    if (tileTotal)    tileTotal.textContent    = total.toLocaleString();
-    if (tileReorder)  tileReorder.textContent  = reorder.toLocaleString();
-    if (tileCritical) tileCritical.textContent = critical.toLocaleString();
-  }
-
-  /* ================================================================
-     RENDER — GAUGE BAR
-     ================================================================
-     A 3-zone segmented bar:
-       Zone 1 (0%–33%):  Critical (red)
-       Zone 2 (33%–66%): Reorder  (amber)
-       Zone 3 (66%–100%): Healthy  (green)
-     The marker position represents currentStock relative to a
-     meaningful max — we use max(currentStock, rop*2, safetyStock*3, 1)
-     so the gauge adapts to the item's own scale.
-     ================================================================ */
-  function buildGaugeHTML(record) {
-    if (record.status === 'insufficient-data') {
-      return '<div class="gauge-placeholder">—</div>';
-    }
-
-    var max = Math.max(record.currentStock, record.rop * 2, record.safetyStock * 3, 1);
-    var pct = Math.min(Math.max((record.currentStock / max) * 100, 2), 98);
-
-    var markerClass = 'gauge-marker gauge-marker--' + record.status;
-
-    return '' +
-      '<div class="stock-gauge">' +
-        '<div class="gauge-zone gauge-zone--critical"></div>' +
-        '<div class="gauge-zone gauge-zone--reorder"></div>' +
-        '<div class="gauge-zone gauge-zone--healthy"></div>' +
-        '<div class="' + markerClass + '" style="left:' + pct.toFixed(1) + '%;"></div>' +
-      '</div>';
-  }
-
-  /* ================================================================
-     RENDER — STATUS BADGE
-     ================================================================ */
-  function buildBadgeHTML(status) {
-    var label = status.toUpperCase().replace('-', ' ');
-    return '<span class="status-tag status-tag--' + status + '">' + label + '</span>';
-  }
-
-  /* ================================================================
-     RENDER — TABLE
-     ================================================================ */
-  function renderTable(data) {
-    if (!tableBody) return;
-
-    if (data.length === 0) {
-      tableBody.innerHTML = '';
-      if (emptyState) emptyState.style.display = 'flex';
-      return;
-    }
-
-    if (emptyState) emptyState.style.display = 'none';
-
-    var html = '';
-    for (var i = 0; i < data.length; i++) {
-      var r    = data[i];
-      var item = r.item;
-
-      var criticalBar = r.status === 'critical'
-        ? '<div class="row-critical-bar"></div>'
-        : '';
-
-      var avgText = r.status === 'insufficient-data'
-        ? '—'
-        : r.avgDemand.toFixed(1) + '/day';
-
-      var ropText = r.status === 'insufficient-data'
-        ? '—'
-        : Math.round(r.rop);
-
-      html += '' +
-        '<tr class="inv-row' + (i % 2 === 1 ? ' inv-row--alt' : '') + '">' +
-          '<td class="inv-cell inv-cell--name">' +
-            criticalBar +
-            '<div class="inv-cell__name-wrap">' +
-              '<span class="inv-cell__item-name">' + escapeHTML(item.name) + '</span>' +
-            '</div>' +
-          '</td>' +
-          '<td class="inv-cell inv-cell--sku">' + escapeHTML(item.sku) + '</td>' +
-          '<td class="inv-cell inv-cell--stock">' + r.currentStock + '</td>' +
-          '<td class="inv-cell inv-cell--avg">' + avgText + '</td>' +
-          '<td class="inv-cell inv-cell--rop">' + ropText + '</td>' +
-          '<td class="inv-cell inv-cell--gauge">' + buildGaugeHTML(r) + '</td>' +
-          '<td class="inv-cell inv-cell--status">' + buildBadgeHTML(r.status) + '</td>' +
-        '</tr>';
-    }
-
-    tableBody.innerHTML = html;
-  }
-
-  /* ================================================================
-     FULL RE-RENDER
-     ================================================================ */
-  function renderAll() {
-    var data = computeItemData();
-    renderStats(data);
-    renderTable(data);
   }
 
   /* ================================================================
@@ -312,7 +126,6 @@
       }
 
       closeModal(addItemModal);
-      renderAll();
     });
   }
 
@@ -387,7 +200,6 @@
       }
 
       closeModal(logSaleModal);
-      renderAll();
     });
   }
 
@@ -408,25 +220,13 @@
   });
 
   /* ================================================================
-     UTILITY — HTML ESCAPE
-     ================================================================ */
-  function escapeHTML(str) {
-    var div = document.createElement('div');
-    div.appendChild(document.createTextNode(str || ''));
-    return div.innerHTML;
-  }
-
-  /* ================================================================
-     INITIAL RENDER & BACKEND SYNC
+     BACKEND SYNC
      ================================================================ */
   async function initDashboard() {
     if (token || (ownerName && bizName)) {
-      renderAll(); // Immediate render from local cache if available
-
       if (token && typeof Storage.fetchItems === 'function') {
         try {
           await Promise.all([Storage.fetchItems(), Storage.fetchSales()]);
-          renderAll(); // Re-render with freshly synced backend data
         } catch (syncErr) {
           console.warn('[StockWise:dashboard] Sync with backend encountered an issue:', syncErr);
           if (syncErr && syncErr.status === 401) {
