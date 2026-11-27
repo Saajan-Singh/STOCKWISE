@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Icon } from './PanelControls.jsx';
 import styles from './dashboard.module.css';
 
@@ -33,6 +34,7 @@ export default function KpiStrip({ value, sales, counts, criticalItems }) {
       metric: counts.reorder,
       detail: 'At or below ROP',
       tone: counts.reorder ? 'reorder' : undefined,
+      to: '/inventory',
     },
     {
       label: 'Critical Stock Level',
@@ -40,20 +42,24 @@ export default function KpiStrip({ value, sales, counts, criticalItems }) {
       metric: counts.critical,
       detail: criticalNames || 'No critical items',
       tone: counts.critical ? 'critical' : undefined,
+      to: '/inventory',
     },
   ];
 
   return (
     <section className={styles.kpiStrip} aria-label="Inventory metrics">
-      {cards.map(card => (
-        <article className={styles.kpiCard} data-tone={card.tone} key={card.label}>
-          <div className={styles.kpiInner}>
-            <h2>{card.label}<Icon name={card.icon} /></h2>
-            <p className={styles.kpiFigure}>{card.metric}{card.unit && <small> {card.unit}</small>}</p>
-            <p className={styles.kpiDetail} data-tone={card.detailTone}>{card.detail}</p>
-          </div>
-        </article>
-      ))}
+      {cards.map(card => {
+        const Card = card.to ? Link : 'article';
+        return (
+          <Card className={styles.kpiCard} to={card.to} data-tone={card.tone} key={card.label}>
+            <div className={styles.kpiInner}>
+              <h2>{card.label}<Icon name={card.icon} /></h2>
+              <p className={styles.kpiFigure}>{card.metric}{card.unit && <small> {card.unit}</small>}</p>
+              <p className={styles.kpiDetail} data-tone={card.detailTone}>{card.detail}</p>
+            </div>
+          </Card>
+        );
+      })}
     </section>
   );
 }

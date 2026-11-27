@@ -21,16 +21,18 @@ export default function InventoryHealthCard({ counts, total, riskBuffer }) {
     <section className={styles.panel} aria-labelledby="health-heading">
       <PanelHeader id="health-heading" icon="donut_large" title="Inventory health"><span className={styles.panelMeta}>{total} SKUs</span></PanelHeader>
       <div className={styles.healthBody}>
-        <div className={styles.donut} role="img" aria-label={`${healthy}% of tracked inventory items are healthy`}>
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="41" fill="none" stroke="#e5ecf3" strokeWidth="14" />
-            {segments.filter(segment => segment.length > 0).map(segment => (
-              <circle key={segment.key} cx="50" cy="50" r="41" stroke={segment.color} strokeWidth="14" fill="none"
-                pathLength="100" strokeDasharray={`${segment.length} ${100 - segment.length}`}
-                strokeDashoffset={-segment.offset} transform="rotate(-90 50 50)" />
-            ))}
-          </svg>
-          <div className={styles.donutLabel}><strong>{healthy}%</strong><span>Healthy</span></div>
+        <div className={styles.donutArea}>
+          <div className={styles.donut} role="img" aria-label={`${healthy}% of tracked inventory items are healthy`}>
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="41" fill="none" stroke="#e5ecf3" strokeWidth="14" />
+              {segments.filter(segment => segment.length > 0).map(segment => (
+                <circle key={segment.key} cx="50" cy="50" r="41" stroke={segment.color} strokeWidth="14" fill="none"
+                  pathLength="100" strokeDasharray={`${segment.length} ${100 - segment.length}`}
+                  strokeDashoffset={-segment.offset} transform="rotate(-90 50 50)" />
+              ))}
+            </svg>
+            <div className={styles.donutLabel}><strong>{healthy}%</strong><span>Healthy</span></div>
+          </div>
         </div>
         <ul className={styles.healthLegend}>
           {healthStatuses.map(({ key, label }) => (

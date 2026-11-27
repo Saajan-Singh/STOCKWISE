@@ -5,9 +5,11 @@
   --line: #e2e8f0;
   --amber: #c58232;
   --mono: 'JetBrains Mono', 'Courier New', monospace;
+  --dashboard-gap: 24px;
   color: var(--ink);
-  display: grid;
-  gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dashboard-gap);
   width: 100%;
 }
 
@@ -26,14 +28,17 @@
   vertical-align: middle;
 }
 
-.kpiStrip, .movementGrid {
+.kpiStrip, .threeColumnGrid {
   display: grid;
-  gap: 24px;
+  gap: var(--dashboard-gap, 24px);
   min-width: 0;
+  width: 100%;
 }
 
-.kpiStrip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.movementGrid { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); }
+.threeColumnGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kpiStrip { flex-shrink: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.movementGrid { flex: 1; min-height: 0; }
+.movementGrid > :first-child { grid-column: span 2; }
 
 .kpiCard {
   --chamfer: 13px;
@@ -42,6 +47,14 @@
   background: var(--ink);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
 }
+
+a.kpiCard {
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+a.kpiCard:is(:hover, :focus-visible) { background-color: var(--tone, var(--muted)); }
+a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(--muted)); }
 
 .kpiInner {
   --inner-chamfer: calc(var(--chamfer) - 1px);
@@ -139,6 +152,7 @@
 .panel { display: flex; flex-direction: column; }
 .panelHeader {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 8px 16px;
   min-height: 50px;
@@ -157,6 +171,7 @@
 
 .chartSummary {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 8px 16px;
   align-items: center;
@@ -170,18 +185,22 @@
 .chartLegend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink); font-weight: 700; }
 .chartLegend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chartSummary strong { color: var(--ink); }
-.soldSwatch, .restockedSwatch { display: block; width: 10px; height: 10px; background: var(--amber); }
-.restockedSwatch { background: var(--ink); }
+.chartSwatch { display: block; width: 10px; height: 10px; }
 .chart { flex: 1; min-width: 0; min-height: 180px; margin: 0 16px 12px; overflow: clip; }
 .chartLoading { min-height: 284px; padding: 16px; font: 600 11px var(--mono); }
-.chartTick, .todayTick, .chartValue { fill: var(--muted); font: 600 9px var(--mono); }
+.chartTick, .todayTick { fill: var(--muted); font: 600 9px var(--mono); }
 .todayTick { fill: #885015; font-weight: 700; }
-.chartValue { fill: inherit; font-size: 9px; font-weight: 700; }
+.chartTooltip { padding: 8px 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 500 11px/1.35 var(--mono); }
+.chartTooltip p { margin-bottom: 6px; font-weight: 700; text-transform: uppercase; }
+.chartTooltip dl { display: grid; gap: 3px; }
+.chartTooltip dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.chartTooltip dl > div:last-child { font-weight: 700; }
 
-.healthBody { display: grid; flex: 1; justify-items: center; align-content: center; gap: 14px; padding: 16px; }
-.donut { width: 110px; aspect-ratio: 1; position: relative; }
+.healthBody { display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 14px; padding: 16px; }
+.donutArea { display: grid; place-items: center; width: 100%; min-height: 110px; container-type: size; }
+.donut { width: min(220px, 100cqw, 100cqh); aspect-ratio: 1; position: relative; }
 .donut svg { display: block; width: 100%; height: 100%; }
-.donutLabel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 23px/1.1 var(--mono); }
+.donutLabel { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 clamp(16px, min(18cqw, 18cqh), 34px)/1.1 var(--mono); }
 .donutLabel span { margin-top: 3px; color: var(--muted); font-size: 9px; letter-spacing: .075em; text-transform: uppercase; }
 .healthLegend { display: grid; width: 100%; max-width: 420px; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; gap: 10px 24px; }
 .healthLegend li { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font: 600 11px/1.3 var(--mono); }
@@ -190,6 +209,7 @@
 
 .panelFooter {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -272,13 +292,77 @@
 .dialogActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .dialogActions button:not(.darkButton) { border: 1px solid var(--line); padding: 6px 10px; font: 700 10px var(--mono); text-transform: uppercase; }
 
+.draftHistory { padding: 12px 16px; border: 1px solid var(--line); background: #fff; font: 500 11px/1.4 var(--mono); }
+.draftHistory summary { cursor: pointer; }
+.draftHistory ul { margin-top: 8px; padding-inline-start: 18px; }
+
+.dailyStrip { flex-shrink: 0; }
+
+.dailyCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  align-content: center;
+  gap: 2px 8px;
+  min-height: 90px;
+  padding: 10px 12px;
+}
+
+.dailyLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--tone, var(--muted));
+  font: 700 10px/1.3 var(--mono);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.dailyLabel .icon { font-size: 14px; }
+.dailyPrimary, .dailyDetail { grid-column: 1 / -1; }
+.dailyPrimary { grid-row: 2; font: 700 14px/1.25 var(--font-headline); }
+.dailyDetail { grid-row: 3; color: var(--muted); font: 500 11px/1.3 var(--mono); overflow-wrap: anywhere; }
+
+.dailyControl {
+  grid-column: 2;
+  grid-row: 1;
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  color: var(--ink);
+  font: 700 10px/1.2 var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dailyControl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.dailyOrder { background-color: var(--secondary-container); }
+.dailyOrder:hover { background-color: #ed943d; }
+.dailyReceive { border: 1px solid #a8b8c8; }
+.dailyReceive:hover:not(:disabled) { background-color: #f1f5f9; }
+.dailyReceive:disabled { border-color: transparent; background-color: var(--tint); color: var(--tone); cursor: default; }
+.dailyView { padding-inline: 4px; }
+.dailyView:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (min-width: 1051px) and (min-height: 640px), (min-width: 951px) and (min-height: 760px) {
+  .movementGrid { grid-template-rows: minmax(0, 1fr); }
+  .chart, .chartLoading, .donutArea { min-height: 0; }
+}
+
+@media (max-width: 950px) {
+  .threeColumnGrid { grid-template-columns: minmax(0, 1fr); }
+  .movementGrid > :first-child { grid-column: auto; }
+}
+
 @media (max-width: 1050px) {
   .kpiStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alertBody { flex-wrap: wrap; gap: 3px 8px; }
 }
 
 @media (min-width: 769px) and (max-width: 950px), (max-width: 660px) {
-  .movementGrid { grid-template-columns: minmax(0, 1fr); }
   .alertBanner { flex-wrap: wrap; }
   .alertAction { border-left: 0; margin-left: auto; }
 }

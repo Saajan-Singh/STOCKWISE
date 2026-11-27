@@ -26,17 +26,14 @@
 
   /* ── DOM: session-dependent elements ── */
   var noSessionSection = document.getElementById('no-session-section');
-  var welcomeHeading   = document.getElementById('welcome-heading');
-  var welcomeBiz       = document.getElementById('welcome-biz');
+  var sidebarStoreName = document.getElementById('sidebar-store-name');
   var navbarUserLabel  = document.getElementById('navbar-user-label');
   var dashboardContent = document.getElementById('dashboard-content');
 
   var displayName = ownerName || (token ? 'Operator' : '');
-  var displayBiz  = bizName || (token ? 'Main Warehouse' : '');
 
   if (token || (ownerName && bizName)) {
-    if (welcomeHeading) welcomeHeading.textContent = 'Welcome back, ' + displayName;
-    if (welcomeBiz) welcomeBiz.textContent     = displayBiz + ' — Dashboard';
+    if (sidebarStoreName && bizName) sidebarStoreName.textContent = bizName;
     if (navbarUserLabel) navbarUserLabel.textContent = displayName;
     if (noSessionSection) noSessionSection.classList.remove('visible');
     if (dashboardContent) dashboardContent.hidden = false;

@@ -38,6 +38,26 @@ export const mockDashboardData = {
   riskBuffer: '24 – 48 HRS',
   reorderThreshold: '16% OF STOCK',
   shipmentToday: { id: 'SHP-104', at: '16:00' },
+  dailyActions: {
+    orderToday: {
+      sku: 'COF-ARA-01',
+      name: 'Coffee (Arabica)',
+      daysLeft: 2,
+      suggestedQuantity: 25,
+      unit: 'units',
+    },
+    arrivingToday: {
+      id: 'SHP-104',
+      quantity: 50,
+      itemName: 'Milk',
+      expectedTime: '4:00 PM',
+      carrier: 'Metro Express',
+    },
+    expiringSoon: [
+      { sku: 'MLK-FUL-12', name: 'Full Cream Milk', daysLeft: 3 },
+      { sku: 'BSC-DIG-20', name: 'Biscuits', daysLeft: 5 },
+    ],
+  },
   movement: {
     '7D': movement([
       ['MON', 51, 0], ['TUE', 57, 79], ['WED', 47, 0], ['THU', 62, 90],
@@ -48,8 +68,8 @@ export const mockDashboardData = {
       ['06', 45, 0], ['07', 60, 0], ['08', 58, 125], ['09', 65, 0], ['10', 62, 0],
       ['11', 71, 98], ['12', 82, 0], ['13', 34, 0], ['14', 58, 115], ['15', 66, 0],
       ['16', 53, 0], ['17', 58, 97], ['18', 69, 0], ['19', 76, 132], ['20', 60, 0],
-      ['21', 42, 0], ['22', 61, 104], ['23', 73, 0], ['MON', 51, 0], ['TUE', 57, 79],
-      ['WED', 47, 0], ['THU', 62, 90], ['FRI', 71, 0], ['SAT', 46, 82], ['TODAY', 64, 100],
+      ['21', 42, 0], ['22', 61, 104], ['23', 73, 0], ['24', 51, 0], ['25', 57, 79],
+      ['26', 47, 0], ['27', 62, 90], ['28', 71, 0], ['29', 46, 82], ['TODAY', 64, 100],
     ]),
   },
   movers: {
