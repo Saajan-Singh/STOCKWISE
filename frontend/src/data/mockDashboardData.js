@@ -102,10 +102,10 @@ export const mockDashboardData = {
       { id: 'restock-8826', time: '2d ago', title: 'Restocked', highlight: '24 kg Refined Cane Sugar', detail: 'PO #PO-8826 verified & checked into Aisle B-06', tone: 'healthy' },
     ],
     shipments: [
-      { id: 'shipment-104', time: 'Today', title: 'Shipment #SHP-104', highlight: 'Arriving at 16:00', detail: '50× Full Cream Milk · Carrier: Metro Express', tone: 'critical' },
-      { id: 'shipment-108', time: 'Tomorrow', title: 'Shipment #SHP-108', highlight: 'In transit', detail: '40× Coffee Arabica · Carrier: Westline Logistics', tone: 'reorder' },
-      { id: 'shipment-109', time: 'In 2 days', title: 'Shipment #SHP-109', highlight: 'Dispatched', detail: '36× Green Tea · Carrier: Metro Express', tone: 'noData' },
-      { id: 'shipment-102', time: '5h ago', title: 'Shipment #SHP-102', highlight: 'Received', detail: '30× Digestive Biscuits · Aisle A-12', tone: 'healthy' },
+      { id: 'shipment-104', time: 'Today', title: 'Shipment #SHP-104', highlight: 'Arriving at 16:00', detail: '50× Full Cream Milk · Carrier: Metro Express', tone: 'critical', active: true },
+      { id: 'shipment-108', time: 'Tomorrow', title: 'Shipment #SHP-108', highlight: 'In transit', detail: '40× Coffee Arabica · Carrier: Westline Logistics', tone: 'reorder', active: true },
+      { id: 'shipment-109', time: 'In 2 days', title: 'Shipment #SHP-109', highlight: 'Dispatched', detail: '36× Green Tea · Carrier: Metro Express', tone: 'noData', active: false },
+      { id: 'shipment-102', time: '5h ago', title: 'Shipment #SHP-102', highlight: 'Received', detail: '30× Digestive Biscuits · Aisle A-12', tone: 'healthy', active: false },
     ],
   },
 };

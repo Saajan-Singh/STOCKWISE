@@ -203,6 +203,7 @@
         if (data.name) {
           localStorage.setItem('loggedInOwnerName', data.name);
         }
+        localStorage.setItem('loggedInEmail', formData.email);
         var existingBiz = localStorage.getItem('loggedInBusinessName');
         if (!existingBiz) {
           localStorage.setItem('loggedInBusinessName', (data.name || 'StockWise') + ' Warehouse');

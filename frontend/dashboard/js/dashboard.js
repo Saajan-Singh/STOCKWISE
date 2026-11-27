@@ -8,32 +8,39 @@
      ================================================================ */
   var KEY_OWNER_NAME = 'loggedInOwnerName';
   var KEY_BIZ_NAME   = 'loggedInBusinessName';
+  var KEY_EMAIL      = 'loggedInEmail';
 
   /* ================================================================
      SESSION CHECK
      ================================================================ */
   var ownerName = '';
   var bizName   = '';
+  var email     = '';
 
   var token = '';
   try {
     token     = localStorage.getItem('token') || '';
     ownerName = localStorage.getItem(KEY_OWNER_NAME) || '';
     bizName   = localStorage.getItem(KEY_BIZ_NAME)   || '';
+    email     = localStorage.getItem(KEY_EMAIL)      || '';
   } catch (err) {
     console.warn('[StockWise:dashboard] Could not read from localStorage.', err);
   }
 
   /* ── DOM: session-dependent elements ── */
   var noSessionSection = document.getElementById('no-session-section');
-  var sidebarStoreName = document.getElementById('sidebar-store-name');
+  var sidebar = document.getElementById('stockwise-sidebar');
   var navbarUserLabel  = document.getElementById('navbar-user-label');
   var dashboardContent = document.getElementById('dashboard-content');
 
   var displayName = ownerName || (token ? 'Operator' : '');
 
   if (token || (ownerName && bizName)) {
-    if (sidebarStoreName && bizName) sidebarStoreName.textContent = bizName;
+    if (sidebar) {
+      if (bizName) sidebar.dataset.storeName = bizName;
+      sidebar.dataset.ownerName = ownerName;
+      sidebar.dataset.email = email;
+    }
     if (navbarUserLabel) navbarUserLabel.textContent = displayName;
     if (noSessionSection) noSessionSection.classList.remove('visible');
     if (dashboardContent) dashboardContent.hidden = false;
@@ -53,6 +60,7 @@
         localStorage.removeItem('token');
         localStorage.removeItem(KEY_OWNER_NAME);
         localStorage.removeItem(KEY_BIZ_NAME);
+        localStorage.removeItem(KEY_EMAIL);
         localStorage.removeItem('inventory_items');
         localStorage.removeItem('sales_log');
       } catch (err) {

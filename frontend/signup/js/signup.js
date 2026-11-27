@@ -344,6 +344,7 @@
         }
         localStorage.setItem('loggedInOwnerName', data.name || fullNameVal);
         localStorage.setItem('loggedInBusinessName', bizNameVal || 'My Warehouse');
+        localStorage.setItem('loggedInEmail', data.email || emailVal);
 
         showToast('Account created successfully! Redirecting...', 'success');
 

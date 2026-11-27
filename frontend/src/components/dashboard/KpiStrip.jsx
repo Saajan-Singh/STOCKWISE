@@ -52,11 +52,9 @@ export default function KpiStrip({ value, sales, counts, criticalItems }) {
         const Card = card.to ? Link : 'article';
         return (
           <Card className={styles.kpiCard} to={card.to} data-tone={card.tone} key={card.label}>
-            <div className={styles.kpiInner}>
-              <h2>{card.label}<Icon name={card.icon} /></h2>
-              <p className={styles.kpiFigure}>{card.metric}{card.unit && <small> {card.unit}</small>}</p>
-              <p className={styles.kpiDetail} data-tone={card.detailTone}>{card.detail}</p>
-            </div>
+            <h2>{card.label}<Icon name={card.icon} /></h2>
+            <p className={styles.kpiFigure}>{card.metric}{card.unit && <small> {card.unit}</small>}</p>
+            <p className={styles.kpiDetail} data-tone={card.detailTone}>{card.detail}</p>
           </Card>
         );
       })}

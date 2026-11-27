@@ -41,33 +41,21 @@
 .movementGrid > :first-child { grid-column: span 2; }
 
 .kpiCard {
-  --chamfer: 13px;
-  min-width: 0;
-  padding: 2px;
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 10px;
+  padding: 16px;
 }
 
 a.kpiCard {
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: border-color 150ms ease;
 }
 
-a.kpiCard:is(:hover, :focus-visible) { background-color: var(--tone, var(--muted)); }
-a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(--muted)); }
+a.kpiCard:is(:hover, :focus-visible) { border-color: var(--tone, var(--muted)); }
+a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted)); }
 
-.kpiInner {
-  --inner-chamfer: calc(var(--chamfer) - 1px);
-  display: grid;
-  grid-template-rows: 1fr auto auto;
-  gap: 10px;
-  height: 100%;
-  background: #fff;
-  padding: 16px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--inner-chamfer)), calc(100% - var(--inner-chamfer)) 100%, 0 100%);
-}
-
-.kpiInner h2 {
+.kpiCard h2 {
   display: flex;
   justify-content: space-between;
   gap: 8px;
@@ -78,7 +66,7 @@ a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(
   text-transform: uppercase;
 }
 
-.kpiInner h2 .icon { color: var(--tone, #738396); }
+.kpiCard h2 .icon { color: var(--tone, #738396); }
 .kpiFigure { color: var(--tone, var(--ink)); font: 700 clamp(20px, 2.15vw, 30px)/1.1 var(--mono); letter-spacing: -.045em; }
 .kpiFigure small { font-size: 12px; letter-spacing: 0; color: var(--muted); }
 .kpiDetail { color: var(--tone, var(--muted)); font: 500 11px/1.4 var(--mono); }
@@ -93,27 +81,11 @@ a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(
   white-space: nowrap;
 }
 
-.panel, .chartLoading, .alertBanner {
+.kpiCard, .panel, .chartLoading, .alertBanner {
   min-width: 0;
   background: #fff;
   border: 2px solid var(--ink);
-}
-
-.panel, .chartLoading {
-  --chamfer: 12px;
-  position: relative;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--chamfer)), calc(100% - var(--chamfer)) 100%, 0 100%);
-}
-
-.panel::after, .chartLoading::after {
-  content: '';
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: calc(var(--chamfer) + 3px);
-  height: calc(var(--chamfer) + 3px);
-  background: linear-gradient(135deg, transparent 50%, var(--ink) 50%);
-  pointer-events: none;
+  border-radius: 0;
 }
 
 .alertBanner {
@@ -301,12 +273,9 @@ a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(
 .dailyCard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto;
   align-items: center;
-  align-content: center;
-  gap: 2px 8px;
-  min-height: 90px;
-  padding: 10px 12px;
+  column-gap: 12px;
+  padding: 14px 12px;
 }
 
 .dailyLabel {
@@ -320,13 +289,9 @@ a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(
 }
 
 .dailyLabel .icon { font-size: 14px; }
-.dailyPrimary, .dailyDetail { grid-column: 1 / -1; }
-.dailyPrimary { grid-row: 2; font: 700 14px/1.25 var(--font-headline); }
-.dailyDetail { grid-row: 3; color: var(--muted); font: 500 11px/1.3 var(--mono); overflow-wrap: anywhere; }
+.dailyPrimary { margin-top: 4px; font: 700 14px/1.25 var(--font-headline); overflow-wrap: anywhere; }
 
 .dailyControl {
-  grid-column: 2;
-  grid-row: 1;
   display: inline-flex;
   min-height: 28px;
   align-items: center;
@@ -368,9 +333,9 @@ a.kpiCard:focus-visible .kpiInner { box-shadow: inset 0 0 0 2px var(--tone, var(
 }
 
 @media (max-width: 450px) {
-  .kpiInner { padding: 12px 10px; }
-  .kpiInner h2 { font-size: 10px; }
-  .kpiInner h2 .icon { font-size: 13px; }
+  .kpiCard { padding: 12px 10px; }
+  .kpiCard h2 { font-size: 10px; }
+  .kpiCard h2 .icon { font-size: 13px; }
   .kpiFigure small, .kpiDetail { font-size: 10px; }
   .watchlistTools { width: 100%; margin-left: 0; }
 }
