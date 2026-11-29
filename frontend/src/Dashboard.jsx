@@ -8,7 +8,7 @@ import { mockDashboardData } from './data/mockDashboardData.js';
 const StockMovementChart = lazy(() => import('./components/dashboard/StockMovementChart.jsx'));
 
 export default function Dashboard({ summary = mockDashboardData }) {
-  const { inventory, inventoryValue, salesToday, movement, riskBuffer, dailyActions } = summary;
+  const { inventory, inventoryValue, salesToday, movement, dailyActions } = summary;
   const counts = useMemo(() => {
     const result = { healthy: 0, reorder: 0, critical: 0, noData: 0 };
     inventory.forEach(item => { result[item.status] += 1; });
@@ -23,7 +23,7 @@ export default function Dashboard({ summary = mockDashboardData }) {
         <Suspense fallback={<div className={styles.chartLoading} role="status">Loading stock movement…</div>}>
           <StockMovementChart datasets={movement} />
         </Suspense>
-        <InventoryHealthCard counts={counts} total={inventory.length} riskBuffer={riskBuffer} />
+        <InventoryHealthCard counts={counts} />
       </div>
       <DailyActionStrip {...dailyActions} />
     </div>

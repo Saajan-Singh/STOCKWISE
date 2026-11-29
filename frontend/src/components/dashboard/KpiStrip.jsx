@@ -11,22 +11,24 @@ const rupees = new Intl.NumberFormat('en-IN', {
 
 export default function KpiStrip({ value, sales, counts, criticalItems }) {
   const salesChange = sales.yesterday ? Math.round((sales.units / sales.yesterday - 1) * 100) : null;
-  const criticalNames = criticalItems.map(item => item.shortName ?? item.name).join(', ');
+  const criticalNames = criticalItems.map(item => item.shortName ?? item.name).join(' • ');
   const cards = [
     {
       label: 'Total Inventory Value',
       icon: 'account_balance_wallet',
-      metric: rupees.format(value.amount),
-      detail: `${value.change >= 0 ? '+' : ''}${value.change}% vs last month`,
-      detailTone: value.change >= 0 ? 'healthy' : 'critical',
+      metric: rupees.formatToParts(value.amount).map(({ type, value: part }) => (
+        type === 'currency' ? <span className={styles.kpiCurrency} key={type}>{part}</span> : part
+      )),
+      change: value.change,
+      detail: 'vs last month',
     },
     {
       label: "Today's Sales",
       icon: 'trending_up',
       metric: sales.units,
       unit: 'units',
-      detail: salesChange === null ? 'No sales yesterday' : `${salesChange >= 0 ? '+' : ''}${salesChange}% vs yesterday`,
-      detailTone: salesChange === null ? undefined : salesChange < 0 ? 'critical' : 'healthy',
+      change: salesChange,
+      detail: salesChange === null ? 'No sales yesterday' : 'vs yesterday',
     },
     {
       label: 'Items Needing Reorder',
@@ -41,6 +43,7 @@ export default function KpiStrip({ value, sales, counts, criticalItems }) {
       icon: 'warning',
       metric: counts.critical,
       detail: criticalNames || 'No critical items',
+      detailTone: criticalNames ? 'critical' : undefined,
       tone: counts.critical ? 'critical' : undefined,
       to: '/inventory',
     },
@@ -53,8 +56,21 @@ export default function KpiStrip({ value, sales, counts, criticalItems }) {
         return (
           <Card className={styles.kpiCard} to={card.to} data-tone={card.tone} key={card.label}>
             <h2>{card.label}<Icon name={card.icon} /></h2>
-            <p className={styles.kpiFigure}>{card.metric}{card.unit && <small> {card.unit}</small>}</p>
-            <p className={styles.kpiDetail} data-tone={card.detailTone}>{card.detail}</p>
+            <div className={styles.kpiBottom}>
+              <p className={styles.kpiFigure}>
+                {card.metric}{card.unit && <small className={styles.kpiUnit}> {card.unit}</small>}
+              </p>
+              <p className={styles.kpiDetail} data-tone={card.detailTone}>
+                {card.change != null && (
+                  <>
+                    <strong className={styles.kpiChange} data-tone={card.change < 0 ? 'critical' : 'healthy'}>
+                      {card.change >= 0 ? '+' : ''}{card.change}%
+                    </strong>{' '}
+                  </>
+                )}
+                {card.detail}
+              </p>
+            </div>
           </Card>
         );
       })}

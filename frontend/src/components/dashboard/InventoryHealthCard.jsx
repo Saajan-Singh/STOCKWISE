@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { PanelHeader } from './PanelControls.jsx';
 import styles from './dashboard.module.css';
 
@@ -9,7 +9,10 @@ const healthStatuses = [
   { key: 'noData', label: 'No Data', color: '#8298ad' },
 ];
 
-export default function InventoryHealthCard({ counts, total, riskBuffer }) {
+export default function InventoryHealthCard({ counts }) {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isTotalSelected, setIsTotalSelected] = useState(false);
+  const total = healthStatuses.reduce((sum, { key }) => sum + counts[key], 0);
   const healthy = total ? Math.round(counts.healthy / total * 100) : 0;
   const segments = healthStatuses.map((status, index) => ({
     ...status,
@@ -19,11 +22,11 @@ export default function InventoryHealthCard({ counts, total, riskBuffer }) {
 
   return (
     <section className={styles.panel} aria-labelledby="health-heading">
-      <PanelHeader id="health-heading" icon="donut_large" title="Inventory health"><span className={styles.panelMeta}>{total} SKUs</span></PanelHeader>
+      <PanelHeader id="health-heading" icon="donut_large" title="Inventory health" />
       <div className={styles.healthBody}>
         <div className={styles.donutArea}>
-          <div className={styles.donut} role="img" aria-label={`${healthy}% of tracked inventory items are healthy`}>
-            <svg viewBox="0 0 100 100" aria-hidden="true">
+          <div className={styles.donut}>
+            <svg viewBox="0 0 100 100" role="img" aria-label={`${healthy}% of tracked inventory items are healthy`}>
               <circle cx="50" cy="50" r="41" fill="none" stroke="#e5ecf3" strokeWidth="14" />
               {segments.filter(segment => segment.length > 0).map(segment => (
                 <circle key={segment.key} cx="50" cy="50" r="41" stroke={segment.color} strokeWidth="14" fill="none"
@@ -31,7 +34,21 @@ export default function InventoryHealthCard({ counts, total, riskBuffer }) {
                   strokeDashoffset={-segment.offset} transform="rotate(-90 50 50)" />
               ))}
             </svg>
-            <div className={styles.donutLabel}><strong>{healthy}%</strong><span>Healthy</span></div>
+            <button
+              type="button"
+              className={styles.donutLabel}
+              aria-label={`Show total items (${total})`}
+              aria-pressed={isTotalSelected}
+              data-show-total={isHovered || isTotalSelected}
+              onPointerEnter={event => {
+                if (event.pointerType !== 'touch') setIsHovered(true);
+              }}
+              onPointerLeave={() => setIsHovered(false)}
+              onClick={() => setIsTotalSelected(selected => !selected)}
+            >
+              <span className={styles.donutValue} aria-hidden="true"><strong>{healthy}%</strong><small>Healthy</small></span>
+              <span className={styles.donutValue} aria-hidden="true"><strong>{total}</strong><small>Total items</small></span>
+            </button>
           </div>
         </div>
         <ul className={styles.healthLegend}>
@@ -44,7 +61,6 @@ export default function InventoryHealthCard({ counts, total, riskBuffer }) {
           ))}
         </ul>
       </div>
-      <footer className={styles.panelFooter}>Critical risk buffer:<strong data-tone="critical">{riskBuffer}</strong></footer>
     </section>
   );
 }
