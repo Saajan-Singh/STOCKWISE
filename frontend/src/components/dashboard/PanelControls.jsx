@@ -31,3 +31,12 @@ export function SegmentedControl({ label, options, selected, onChange }) {
     </div>
   );
 }
+
+export function RequestError({ message, onRetry }) {
+  return (
+    <div className={styles.requestError} role="alert">
+      <span>{message}</span>
+      <button type="button" className={styles.darkButton} onClick={onRetry}>Retry</button>
+    </div>
+  );
+}

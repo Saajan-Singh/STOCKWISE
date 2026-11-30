@@ -54,6 +54,8 @@ function normalizeItem(raw) {
     leadTimeDays: Number(raw.leadTimeDays) || 0,
     safetyStock: Number(raw.safetyStock) || 0,
     reorderQty: Number(raw.reorderQty) || 0,
+    unitPrice: Number(raw.unitPrice) || 0,
+    expiryDate: raw.expiryDate || null,
     createdAt: raw.createdAt || new Date().toISOString()
   };
 }
@@ -113,31 +115,25 @@ async function fetchItems() {
   var token = localStorage.getItem('token');
   if (!token) return getItems();
 
-  try {
-    var res = await fetch(BASE_URL + '/api/items', {
-      method: 'GET',
-      headers: getAuthHeaders()
-    });
+  var res = await fetch(BASE_URL + '/api/items', {
+    method: 'GET',
+    headers: getAuthHeaders()
+  });
 
-    if (res.status === 401) {
-      console.warn('[StockWise:storage] 401 Unauthorized fetching items.');
-      throw { status: 401, message: 'Session expired. Please log in again.' };
-    }
-
-    if (!res.ok) {
-      var errData = {};
-      try { errData = await res.json(); } catch (e) {}
-      throw { status: res.status, message: errData.message || ('Server error (' + res.status + ')') };
-    }
-
-    var data = await res.json();
-    var normalized = Array.isArray(data) ? data.map(normalizeItem) : [];
-    saveItems(normalized);
-    return normalized;
-  } catch (err) {
-    console.error('[StockWise:storage] fetchItems error:', err);
-    throw err;
+  if (res.status === 401) {
+    throw { status: 401, message: 'Session expired. Please log in again.' };
   }
+
+  if (!res.ok) {
+    var errData = {};
+    try { errData = await res.json(); } catch (e) {}
+    throw { status: res.status, message: errData.message || ('Server error (' + res.status + ')') };
+  }
+
+  var data = await res.json();
+  var normalized = Array.isArray(data) ? data.map(normalizeItem) : [];
+  saveItems(normalized);
+  return normalized;
 }
 
 async function addItem(item) {
@@ -153,7 +149,9 @@ async function addItem(item) {
         currentStock: Number(item.currentStock) || 0,
         leadTimeDays: Number(item.leadTimeDays) || 0,
         safetyStock: Number(item.safetyStock) || 0,
-        reorderQty: Number(item.reorderQty) || 0
+        reorderQty: Number(item.reorderQty) || 0,
+        unitPrice: Number(item.unitPrice) || 0,
+        expiryDate: item.expiryDate || null
       })
     });
 

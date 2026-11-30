@@ -71,7 +71,6 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .kpiBottom {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
   align-items: last baseline;
   justify-content: space-between;
   gap: 4px 8px;
@@ -80,7 +79,7 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
   min-width: 0;
   max-width: 100%;
   color: var(--ink);
-  font: 700 clamp(24px, 7.5vw, 32px)/1 var(--font-headline, sans-serif);
+  font: 700 clamp(26px, 2.5cqw, 32px)/1 var(--font-headline, sans-serif);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.025em;
   overflow-wrap: anywhere;
@@ -189,17 +188,20 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .chartLegend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .chartSummary strong { color: var(--ink); }
 .chartSwatch { display: block; width: 10px; height: 10px; }
-.chart { flex: 1; min-width: 0; min-height: 180px; margin: 0 16px 12px; overflow: clip; }
+.chart { position: relative; flex: 1; min-width: 0; min-height: 180px; padding: 0 16px 16px; overflow: clip; }
 .chartLoading { min-height: 284px; padding: 16px; font: 600 11px var(--mono); }
-.chartTick, .todayTick { fill: var(--muted); font: 600 9px var(--mono); }
+.chartPlaceholder { display: grid; place-items: center; height: 100%; color: var(--muted); font: 600 11px var(--mono); }
+.chartFeedback { position: absolute; z-index: 2; inset: auto 16px 16px; }
+.requestError { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 2px solid var(--ink); background: #fff; font: 600 11px/1.35 var(--mono); }
+.chartTick, .todayTick { fill: var(--muted); font: 600 10px var(--mono); }
 .todayTick { fill: #885015; font-weight: 700; }
-.chartTooltip { padding: 8px 10px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 500 11px/1.35 var(--mono); }
-.chartTooltip p { margin-bottom: 6px; font-weight: 700; text-transform: uppercase; }
-.chartTooltip dl { display: grid; gap: 3px; }
+.chartTooltip { padding: 8px 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: 500 11px/1.35 var(--mono); box-shadow: 4px 4px 0 var(--ink); }
+.chartTooltip p { margin-bottom: 4px; font-weight: 700; text-transform: uppercase; }
+.chartTooltip dl { display: grid; gap: 4px; }
 .chartTooltip dl > div { display: flex; justify-content: space-between; gap: 16px; }
 .chartTooltip dl > div:last-child { font-weight: 700; }
 
-.healthBody { display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 220px) auto; align-content: center; justify-items: center; gap: 14px; padding: 16px; }
+.healthBody { display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 200px) auto; align-content: center; justify-items: center; gap: 16px; padding: 16px; }
 .donutArea { display: grid; place-items: center; width: 100%; min-height: 110px; container-type: size; }
 .donut { width: min(220px, 100cqw, 100cqh); aspect-ratio: 1; position: relative; }
 .donut svg { display: block; width: 100%; height: 100%; }
@@ -214,21 +216,23 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
   background: transparent;
   color: inherit;
   cursor: pointer;
-  font: 700 clamp(16px, min(18cqw, 18cqh), 34px)/1.1 var(--mono);
+  font: 700 clamp(16px, min(18cqw, 18cqh), 34px)/1.1 var(--font-headline, sans-serif);
+  font-variant-numeric: tabular-nums;
 }
 .donutValue { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; transition: opacity 150ms ease; }
-.donutValue small { margin-top: 3px; color: var(--muted); font-size: 9px; letter-spacing: .075em; text-transform: uppercase; white-space: nowrap; }
-.donutLabel[data-show-total='false'] .donutValue:last-child,
-.donutLabel[data-show-total='true'] .donutValue:first-child { opacity: 0; }
+.donutValue small { margin-top: 4px; color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.donutLabel[data-show-total='false']:not(:hover) .donutValue:last-child,
+.donutLabel:is([data-show-total='true'], :hover) .donutValue:first-child { opacity: 0; }
+.donutLabel:is([data-show-total='true'], :hover) .donutValue:last-child { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .donutValue { transition: none; }
 }
 
-.healthLegend { display: grid; width: 100%; max-width: 420px; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; gap: 10px 24px; }
-.healthLegend li { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font: 600 11px/1.3 var(--mono); }
+.healthLegend { display: grid; width: 100%; max-width: 420px; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; gap: 8px 24px; }
+.healthLegend li { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font: 600 11px/1.3 var(--mono); }
 .statusDot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--solid); }
-.healthLegend strong { margin-left: auto; color: var(--tone); }
+.healthLegend strong { margin-left: auto; color: var(--tone); font-variant-numeric: tabular-nums; }
 
 .panelFooter {
   display: flex;
@@ -277,7 +281,7 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .watchlist .rowAction:hover { border-color: #a8b8c8; }
 .watchlist .noRows { padding: 18px; text-align: left; }
 
-.movers { list-style: none; display: grid; gap: 5px; padding: 10px; }
+.movers { list-style: none; display: grid; gap: 4px; padding: 12px; }
 .movers li > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1px 8px; margin-bottom: 2px; font-size: 11px; line-height: 1.3; }
 .movers li strong { font-size: 11px; }
 .movers li > div > span { color: var(--muted); font: 500 9px/1.2 var(--mono); white-space: nowrap; }
@@ -326,13 +330,13 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 12px;
-  padding: 14px 12px;
+  padding: 16px;
 }
 
 .dailyLabel {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--tone, var(--muted));
   font: 700 10px/1.3 var(--mono);
   letter-spacing: .045em;
@@ -340,7 +344,7 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 }
 
 .dailyLabel .icon { font-size: 14px; }
-.dailyPrimary { margin-top: 4px; font: 700 14px/1.25 var(--font-headline); overflow-wrap: anywhere; }
+.dailyPrimary { margin-top: 4px; font: 700 14px/1.25 var(--font-headline); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .dailyControl {
   display: inline-flex;

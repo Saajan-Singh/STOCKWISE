@@ -35,7 +35,7 @@
 
   var displayName = ownerName || (token ? 'Operator' : '');
 
-  if (token || (ownerName && bizName)) {
+  if (token) {
     if (sidebar) {
       if (bizName) sidebar.dataset.storeName = bizName;
       sidebar.dataset.ownerName = ownerName;
@@ -117,7 +117,9 @@
         currentStock: addItemForm.elements['item-stock'].value,
         leadTimeDays: addItemForm.elements['item-lead'].value,
         safetyStock:  addItemForm.elements['item-safety'].value,
-        reorderQty:   addItemForm.elements['item-reorder-qty'].value
+        reorderQty:   addItemForm.elements['item-reorder-qty'].value,
+        unitPrice:    addItemForm.elements['item-unit-price'] ? addItemForm.elements['item-unit-price'].value : 0,
+        expiryDate:   addItemForm.elements['item-expiry-date'] ? addItemForm.elements['item-expiry-date'].value : ''
       });
 
       if (submitBtn) {
@@ -131,6 +133,7 @@
       }
 
       closeModal(addItemModal);
+      window.dispatchEvent(new CustomEvent('stockwise:data-updated'));
     });
   }
 
@@ -205,6 +208,7 @@
       }
 
       closeModal(logSaleModal);
+      window.dispatchEvent(new CustomEvent('stockwise:data-updated'));
     });
   }
 
@@ -228,19 +232,12 @@
      BACKEND SYNC
      ================================================================ */
   async function initDashboard() {
-    if (token || (ownerName && bizName)) {
-      if (token && typeof Storage.fetchItems === 'function') {
-        try {
-          await Promise.all([Storage.fetchItems(), Storage.fetchSales()]);
-        } catch (syncErr) {
-          console.warn('[StockWise:dashboard] Sync with backend encountered an issue:', syncErr);
-          if (syncErr && syncErr.status === 401) {
-            localStorage.removeItem('token');
-            window.location.href = '/login/';
-            return;
-          }
-        }
-      }
+    if (!token) return;
+    try {
+      // Keep the item picker ready while the React dashboard loads its summary.
+      await Storage.fetchItems();
+    } catch {
+      // The picker can still show its cached items if the API is unavailable.
     }
   }
 

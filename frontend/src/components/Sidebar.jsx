@@ -51,8 +51,8 @@ function NavigationGroup({ label, items, activePage, badges }) {
 }
 
 function UserProfile({ user }) {
-  const name = user.name?.trim() || 'Saajan Singh';
-  const email = user.email?.trim() || 'saajan@stockwise.app';
+  const name = user.name?.trim() || 'Operator';
+  const email = user.email?.trim();
   const nameParts = name.split(/\s+/);
   const firstInitial = Array.from(nameParts[0])[0];
   const lastInitial = nameParts.length > 1 ? Array.from(nameParts.at(-1))[0] : '';
@@ -64,25 +64,24 @@ function UserProfile({ user }) {
       </span>
       <div className="sidebar__profile-info">
         <p className="sidebar__profile-name" title={name}>{name}</p>
-        <p className="sidebar__profile-email" title={email}>{email}</p>
+        {email && <p className="sidebar__profile-email" title={email}>{email}</p>}
       </div>
     </section>
   );
 }
 
-export default function Sidebar({ storeName = 'Main Warehouse', activePage, inventory, activeShipments, user }) {
+export default function Sidebar({ storeName = 'Main Warehouse', activePage, counts, user }) {
   const badges = {};
-  if (inventory) {
-    const criticalCount = inventory.filter(item => item.status === 'critical').length;
+  if (counts) {
     badges.inventory = {
-      count: inventory.length,
-      critical: criticalCount > 0,
-      description: `Inventory, ${inventory.length} items, ${criticalCount} critical`,
+      count: counts.inventory,
+      critical: counts.hasCritical,
+      description: `Inventory, ${counts.inventory} items${counts.hasCritical ? ', critical stock' : ''}`,
     };
     badges.shipments = {
-      count: activeShipments,
+      count: counts.shipments,
       tone: 'amber',
-      description: `Shipments, ${activeShipments} active`,
+      description: `Shipments, ${counts.shipments} active`,
     };
   }
 

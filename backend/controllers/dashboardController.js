@@ -1,0 +1,137 @@
+const Item = require('../models/Item');
+const Sale = require('../models/Sale');
+const Shipment = require('../models/Shipment');
+
+const rangeDays = new Map([['7d', 7], ['30d', 30]]);
+const demandDays = 30;
+const msPerDay = 86_400_000;
+const dayLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+function addDays(date, days) {
+  return new Date(date.getTime() + days * msPerDay);
+}
+
+function dateKey(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function classifyItem(item, soldUnits, hasSalesHistory) {
+  const avgDailyDemand = soldUnits / demandDays;
+  const { currentStock, leadTimeDays, safetyStock } = item;
+  const rop = avgDailyDemand * leadTimeDays + safetyStock;
+  const daysLeft = avgDailyDemand > 0 ? currentStock / avgDailyDemand : currentStock === 0 ? 0 : Infinity;
+
+  if ((!hasSalesHistory && currentStock === 0) || (avgDailyDemand === 0 && rop === 0)) {
+    return { status: 'noData', daysLeft, rop };
+  }
+  if (currentStock === 0 || (safetyStock > 0 && currentStock <= safetyStock) || daysLeft <= 2) return { status: 'critical', daysLeft, rop };
+  if (currentStock <= rop) return { status: 'reorder', daysLeft, rop };
+  return { status: 'healthy', daysLeft, rop };
+}
+
+exports.getSummary = async (req, res, next) => {
+  const { range = '7d' } = req.query;
+  const days = rangeDays.get(range);
+  if (!days) return res.status(400).json({ message: 'Range must be 7d or 30d' });
+
+  const user = req.user._id;
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const todayKey = dateKey(today);
+  const yesterdayKey = dateKey(addDays(today, -1));
+  const movementStart = addDays(today, 1 - days);
+
+  try {
+    const [items, sales, itemsWithSales, receipts, nextShipment, inTransitCount] = await Promise.all([
+      Item.find({ user }).select('name sku currentStock leadTimeDays safetyStock reorderQty unitPrice expiryDate').lean(),
+      Sale.aggregate([
+        { $match: { user, date: { $gte: dateKey(addDays(today, 1 - demandDays)), $lte: todayKey } } },
+        { $group: { _id: { item: '$item', date: '$date' }, units: { $sum: '$quantitySold' } } }
+      ]),
+      Sale.distinct('item', { user, date: { $lte: todayKey } }),
+      Shipment.aggregate([
+        { $match: { user, status: 'received', receivedAt: { $gte: movementStart, $lt: addDays(today, 1) } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$receivedAt', timezone: 'UTC' } }, units: { $sum: '$quantity' } } }
+      ]),
+      Shipment.findOne({ user, status: 'in_transit', expectedDate: { $gte: todayKey } })
+        .sort({ expectedDate: 1, createdAt: 1, _id: 1 })
+        .populate({ path: 'item', select: 'name', match: { user } })
+        .lean(),
+      Shipment.countDocuments({ user, status: 'in_transit' })
+    ]);
+
+    const salesByDay = new Map();
+    const salesByItem = new Map();
+    for (const { _id: { item, date }, units } of sales) {
+      const itemId = String(item);
+      salesByDay.set(date, (salesByDay.get(date) || 0) + units);
+      salesByItem.set(itemId, (salesByItem.get(itemId) || 0) + units);
+    }
+
+    const restocksByDay = new Map(receipts.map(({ _id, units }) => [_id, units]));
+    const series = Array.from({ length: days }, (_, index) => {
+      const day = addDays(movementStart, index);
+      const date = dateKey(day);
+      return { label: dayLabel.format(day), date, sold: salesByDay.get(date) || 0, restocked: restocksByDay.get(date) || 0 };
+    });
+    const totalSold = series.reduce((sum, { sold }) => sum + sold, 0);
+    const totalRestocked = series.reduce((sum, { restocked }) => sum + restocked, 0);
+
+    const counts = { healthy: 0, reorder: 0, critical: 0, noData: 0 };
+    const salesHistory = new Set(itemsWithSales.map(String));
+    const orderCandidates = [];
+    let totalInventoryValue = 0;
+    for (const item of items) {
+      const itemId = String(item._id);
+      const { status, daysLeft, rop } = classifyItem(item, salesByItem.get(itemId) || 0, salesHistory.has(itemId));
+      counts[status] += 1;
+      totalInventoryValue += item.currentStock * (item.unitPrice || 0);
+      if (status === 'critical' || status === 'reorder') {
+        orderCandidates.push({ item, status, daysLeft, rop });
+      }
+    }
+    orderCandidates.sort((a, b) => (a.daysLeft - b.daysLeft) || a.item.name.localeCompare(b.item.name));
+    const urgent = orderCandidates[0];
+    const criticalItems = orderCandidates.filter(item => item.status === 'critical').slice(0, 3).map(({ item }) => item.name);
+
+    const expiryEnd = addDays(today, 8);
+    const expiringItems = items.filter(item => item.expiryDate >= today && item.expiryDate < expiryEnd)
+      .sort((a, b) => a.expiryDate - b.expiryDate)
+      .map(({ _id, name, sku, expiryDate }) => ({ itemId: _id, name, sku, expiryDate }));
+
+    const totalItems = items.length;
+    const todaySalesUnits = salesByDay.get(todayKey) || 0;
+    const yesterdaySalesUnits = salesByDay.get(yesterdayKey) || 0;
+
+    res.json({
+      kpis: {
+        totalInventoryValue,
+        todaySalesUnits,
+        salesChangePct: yesterdaySalesUnits ? (todaySalesUnits - yesterdaySalesUnits) / yesterdaySalesUnits * 100 : 0,
+        reorderCount: counts.reorder,
+        criticalCount: counts.critical,
+        criticalItems
+      },
+      stockMovement: { range, series, totalSold, totalRestocked, avgVelocity: totalSold / days },
+      inventoryHealth: { totalItems, healthyPct: totalItems ? Math.round(counts.healthy / totalItems * 100) : 0, counts },
+      dailyActions: {
+        orderToday: urgent ? {
+          itemId: urgent.item._id,
+          name: urgent.item.name,
+          daysLeft: Number.isFinite(urgent.daysLeft) ? urgent.daysLeft : null,
+          suggestedQty: urgent.item.reorderQty || Math.ceil(urgent.rop)
+        } : null,
+        arrivingToday: nextShipment ? {
+          shipmentId: nextShipment._id,
+          shipmentCode: nextShipment.shipmentCode,
+          summary: `${nextShipment.quantity}× ${nextShipment.item?.name ?? 'item'}`,
+          status: nextShipment.status
+        } : null,
+        expiringSoon: { count: expiringItems.length, items: expiringItems }
+      },
+      sidebarCounts: { inventory: totalItems, shipments: inTransitCount, hasCritical: counts.critical > 0 }
+    });
+  } catch (error) {
+    next(error);
+  }
+};

@@ -59,10 +59,14 @@ app.get('/api/health', (req, res) => {
 const authRoutes = require('./routes/authRoutes');
 const itemRoutes = require('./routes/itemRoutes');
 const saleRoutes = require('./routes/saleRoutes');
+const shipmentRoutes = require('./routes/shipmentRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/sales', saleRoutes);
+app.use('/api/shipments', shipmentRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 // Error Handling Middleware (must be registered last)
 const errorHandler = require('./middleware/errorHandler');

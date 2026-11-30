@@ -1,8 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PriorityWatchlist from './components/dashboard/PriorityWatchlist.jsx';
+import { PanelHeader, RequestError } from './components/dashboard/PanelControls.jsx';
 import styles from './components/dashboard/dashboard.module.css';
-import { mockDashboardData } from './data/mockDashboardData.js';
+import { getItems, getSales } from './services/api.js';
+import useApiData, { dataUpdatedEvent } from './services/useApiData.js';
+
+async function loadInventory(signal) {
+  const [items, sales] = await Promise.all([getItems({ signal }), getSales({ signal })]);
+  const today = new Date().toISOString().slice(0, 10);
+  const windowStart = new Date(Date.parse(today) - 29 * 86_400_000).toISOString().slice(0, 10);
+  const unitsByItem = new Map();
+  for (const sale of sales) {
+    const itemId = sale.item?._id ?? sale.item;
+    if (!itemId || sale.date > today) continue;
+    const units = sale.date >= windowStart ? sale.quantitySold : 0;
+    unitsByItem.set(itemId, (unitsByItem.get(itemId) ?? 0) + units);
+  }
+
+  return items.map(({ _id: itemId, name, sku, currentStock: stock, safetyStock, leadTimeDays, reorderQty }) => {
+    const demand = (unitsByItem.get(itemId) ?? 0) / 30;
+    const rop = demand * leadTimeDays + safetyStock;
+    const days = demand > 0 ? stock / demand : stock === 0 ? 0 : Infinity;
+    let status = 'healthy';
+    if ((!unitsByItem.has(itemId) && stock === 0) || (demand === 0 && rop === 0)) status = 'noData';
+    else if (stock === 0 || days <= 2) status = 'critical';
+    else if (stock <= rop) status = 'reorder';
+
+    return {
+      itemId, name, sku, stock, status, unit: 'units',
+      demand: status === 'noData' ? null : demand,
+      rop: status === 'noData' ? null : Math.ceil(rop),
+      days: status === 'noData' || !Number.isFinite(days) ? null : Math.round(days * 10) / 10,
+      orderQty: reorderQty || (status === 'critical' || status === 'reorder' ? Math.ceil(rop) : 0),
+    };
+  });
+}
 
 function RestockDraft({ items, onClose, onSave }) {
   const dialog = useRef(null);
@@ -29,13 +62,13 @@ function RestockDraft({ items, onClose, onSave }) {
   );
 }
 
-export default function Inventory({ items = mockDashboardData.inventory }) {
+function Inventory({ items, error, refresh }) {
   const navigate = useNavigate();
   const { pathname, search, hash, state } = useLocation();
   const orderDraft = state?.orderDraft;
   const [restockItems, setRestockItems] = useState(() => {
     if (!orderDraft) return [];
-    const item = items.find(item => item.sku === orderDraft.sku);
+    const item = items.find(item => item.itemId === orderDraft.itemId);
     return item ? [{ ...item, orderQty: orderDraft.quantity }] : [];
   });
   const [drafts, setDrafts] = useState([]);
@@ -50,6 +83,7 @@ export default function Inventory({ items = mockDashboardData.inventory }) {
 
   return (
     <div className={styles.dashboard}>
+      {error && <RequestError message="Could not refresh inventory." onRetry={refresh} />}
       {drafts.length > 0 && (
         <details className={styles.draftHistory} open>
           <summary>Restock drafts saved ({drafts.length})</summary>
@@ -67,6 +101,29 @@ export default function Inventory({ items = mockDashboardData.inventory }) {
           onClose={() => setRestockItems([])}
           onSave={items => setDrafts(previous => [...previous, items])}
         />
+      )}
+    </div>
+  );
+}
+
+export default function InventoryPage() {
+  const { data: items, error, refresh } = useApiData(loadInventory);
+
+  useEffect(() => {
+    window.addEventListener(dataUpdatedEvent, refresh);
+    return () => window.removeEventListener(dataUpdatedEvent, refresh);
+  }, [refresh]);
+
+  if (items) return <Inventory items={items} error={error} refresh={refresh} />;
+
+  return (
+    <div className={styles.dashboard}>
+      {error && <RequestError message="Could not load inventory." onRetry={refresh} />}
+      {!error && (
+        <section className={styles.panel} aria-labelledby="inventory-heading">
+          <PanelHeader id="inventory-heading" icon="visibility" title="Inventory" />
+          <p className={styles.panelFooter} role="status">Loading inventory…</p>
+        </section>
       )}
     </div>
   );

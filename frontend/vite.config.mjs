@@ -7,6 +7,13 @@ const frontend = dirname(fileURLToPath(import.meta.url));
 const dist = join(frontend, 'dist');
 const pages = ['assets', 'dashboard', 'landing-page', 'login', 'signup', 'reorder-tool', 'color_extractor.html'];
 const redirects = { '/': '/landing-page/', '/favicon.ico': '/assets/logo-icon.png' };
+const legacyConfigPath = 'reorder-tool/js/config.js';
+let apiUrl;
+
+function legacyApiConfig() {
+  const source = readFileSync(join(frontend, legacyConfigPath), 'utf8');
+  return `window.API_BASE_URL = ${JSON.stringify(apiUrl)};\n${source}`;
+}
 
 function servePages(req, res, next) {
   const [path, query] = req.url.split('?');
@@ -26,8 +33,17 @@ export default defineConfig({
   publicDir: false,
   plugins: [{
     name: 'stockwise-pages',
+    configResolved(config) {
+      apiUrl = config.env.VITE_API_URL?.trim().replace(/\/+$/, '');
+    },
     configureServer(server) {
       server.middlewares.use(servePages);
+      if (apiUrl) {
+        server.middlewares.use(`/${legacyConfigPath}`, (req, res) => {
+          res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          res.end(legacyApiConfig());
+        });
+      }
     },
     configurePreviewServer(server) {
       server.middlewares.use(servePages);
@@ -36,6 +52,7 @@ export default defineConfig({
       for (const page of pages) {
         cpSync(join(frontend, page), join(dist, page), { recursive: true });
       }
+      if (apiUrl) writeFileSync(join(dist, legacyConfigPath), legacyApiConfig());
       const dashboard = join(dist, 'dashboard', 'index.html');
       const html = readFileSync(dashboard, 'utf8');
       const dashboardEntry = '<script type="module" src="/src/main.jsx"></script>';

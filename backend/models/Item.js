@@ -39,6 +39,15 @@ const itemSchema = new mongoose.Schema(
       type: Number,
       min: [0, 'Reorder quantity cannot be negative'],
       default: 0
+    },
+    unitPrice: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    expiryDate: {
+      type: Date,
+      default: null
     }
   },
   {

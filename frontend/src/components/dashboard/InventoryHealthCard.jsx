@@ -9,11 +9,10 @@ const healthStatuses = [
   { key: 'noData', label: 'No Data', color: '#8298ad' },
 ];
 
-export default function InventoryHealthCard({ counts }) {
+export default function InventoryHealthCard({ health }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isTotalSelected, setIsTotalSelected] = useState(false);
-  const total = healthStatuses.reduce((sum, { key }) => sum + counts[key], 0);
-  const healthy = total ? Math.round(counts.healthy / total * 100) : 0;
+  const { totalItems: total = 0, healthyPct: healthy, counts } = health ?? {};
   const segments = healthStatuses.map((status, index) => ({
     ...status,
     length: total ? counts[status.key] / total * 100 : 0,
@@ -26,7 +25,7 @@ export default function InventoryHealthCard({ counts }) {
       <div className={styles.healthBody}>
         <div className={styles.donutArea}>
           <div className={styles.donut}>
-            <svg viewBox="0 0 100 100" role="img" aria-label={`${healthy}% of tracked inventory items are healthy`}>
+            <svg viewBox="0 0 100 100" role="img" aria-label={health ? `${healthy}% of tracked inventory items are healthy` : 'Inventory health unavailable'}>
               <circle cx="50" cy="50" r="41" fill="none" stroke="#e5ecf3" strokeWidth="14" />
               {segments.filter(segment => segment.length > 0).map(segment => (
                 <circle key={segment.key} cx="50" cy="50" r="41" stroke={segment.color} strokeWidth="14" fill="none"
@@ -37,6 +36,7 @@ export default function InventoryHealthCard({ counts }) {
             <button
               type="button"
               className={styles.donutLabel}
+              disabled={!health}
               aria-label={`Show total items (${total})`}
               aria-pressed={isTotalSelected}
               data-show-total={isHovered || isTotalSelected}
@@ -46,7 +46,7 @@ export default function InventoryHealthCard({ counts }) {
               onPointerLeave={() => setIsHovered(false)}
               onClick={() => setIsTotalSelected(selected => !selected)}
             >
-              <span className={styles.donutValue} aria-hidden="true"><strong>{healthy}%</strong><small>Healthy</small></span>
+              <span className={styles.donutValue} aria-hidden="true"><strong>{health ? `${healthy}%` : '—'}</strong><small>Healthy</small></span>
               <span className={styles.donutValue} aria-hidden="true"><strong>{total}</strong><small>Total items</small></span>
             </button>
           </div>
@@ -56,7 +56,7 @@ export default function InventoryHealthCard({ counts }) {
             <li key={key} data-tone={key}>
               <span className={styles.statusDot} aria-hidden="true" />
               <span>{label}</span>
-              <strong>{counts[key]}</strong>
+              <strong>{counts?.[key] ?? '—'}</strong>
             </li>
           ))}
         </ul>

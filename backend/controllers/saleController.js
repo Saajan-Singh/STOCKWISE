@@ -36,15 +36,15 @@ exports.logSale = async (req, res) => {
       return res.status(400).json({ message: 'Valid date in YYYY-MM-DD format is required' });
     }
 
-    // Verify item ownership
-    const item = await Item.findOne({ _id: targetItemId, user: req.user._id });
+    // Decrement against the current stock so a concurrent receipt is retained.
+    const item = await Item.findOneAndUpdate(
+      { _id: targetItemId, user: req.user._id },
+      [{ $set: { currentStock: { $max: [0, { $subtract: ['$currentStock', qty] }] } } }],
+      { new: true }
+    );
     if (!item) {
       return res.status(404).json({ message: 'Item not found in your inventory' });
     }
-
-    // Decrement item's current stock
-    item.currentStock = Math.max(0, item.currentStock - qty);
-    await item.save();
 
     // Create the sale record
     const sale = await Sale.create({

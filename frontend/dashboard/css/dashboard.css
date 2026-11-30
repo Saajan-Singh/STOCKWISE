@@ -720,6 +720,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .modal-field__label {
@@ -733,6 +734,8 @@ button {
 
 .modal-field__input,
 .modal-field__select {
+  width: 100%;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-data-mono);
   color: var(--primary);

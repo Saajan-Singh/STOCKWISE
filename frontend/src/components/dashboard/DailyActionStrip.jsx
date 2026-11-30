@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from './PanelControls.jsx';
 import styles from './dashboard.module.css';
@@ -15,10 +15,14 @@ function ActionCard({ title, icon, tone, primary, children }) {
   );
 }
 
-export default function DailyActionStrip({ orderToday, arrivingToday, expiringSoon = [] }) {
-  const [receivedShipmentId, setReceivedShipmentId] = useState(null);
-  const received = arrivingToday?.id === receivedShipmentId;
-  const expiryCount = expiringSoon.length;
+export default function DailyActionStrip({ actions, receipt, onReceive }) {
+  const { orderToday, arrivingToday, expiringSoon } = actions ?? {};
+  const submitting = receipt?.status === 'pending';
+  const received = receipt?.status === 'success'
+    || (receipt?.status === 'confirmed' && arrivingToday?.shipmentId === receipt.shipment.shipmentId);
+  const shipment = submitting || received ? receipt.shipment : arrivingToday;
+  const expiryCount = expiringSoon?.count ?? 0;
+  const expiryDetail = expiryCount === 1 ? '1 Item Expiring Soon' : `${expiryCount} Items Expiring Soon`;
 
   return (
     <section className={`${styles.threeColumnGrid} ${styles.dailyStrip}`} aria-label="Daily actions">
@@ -26,13 +30,13 @@ export default function DailyActionStrip({ orderToday, arrivingToday, expiringSo
         title="Order today"
         icon="priority_high"
         tone="critical"
-        primary={orderToday?.name ?? 'No orders due'}
+        primary={orderToday?.name ?? (actions ? 'All stock healthy' : '—')}
       >
         {orderToday && (
           <Link
             className={`${styles.dailyControl} ${styles.dailyOrder}`}
             to="/inventory"
-            state={{ orderDraft: { sku: orderToday.sku, quantity: orderToday.suggestedQuantity } }}
+            state={{ orderDraft: { itemId: orderToday.itemId, quantity: orderToday.suggestedQty } }}
             aria-label={`Order ${orderToday.name}`}
           >
             Order <span aria-hidden="true">→</span>
@@ -43,17 +47,17 @@ export default function DailyActionStrip({ orderToday, arrivingToday, expiringSo
         title="Arriving today"
         icon="local_shipping"
         tone={received ? 'healthy' : undefined}
-        primary={arrivingToday ? `#${arrivingToday.id} • ${arrivingToday.quantity}× ${arrivingToday.itemName}` : 'No deliveries expected'}
+        primary={shipment ? `#${shipment.shipmentCode} • ${shipment.summary}` : actions ? 'No deliveries due' : '—'}
       >
-        {arrivingToday && (
+        {shipment && (
           <button
             type="button"
             className={`${styles.dailyControl} ${styles.dailyReceive}`}
-            onClick={() => setReceivedShipmentId(arrivingToday.id)}
-            disabled={received}
+            onClick={() => onReceive(shipment)}
+            disabled={submitting || received}
             aria-live="polite"
           >
-            {received ? 'Received ✓' : 'Mark received'}
+            {received ? 'Received ✓' : submitting ? 'Receiving…' : 'Mark received'}
           </button>
         )}
       </ActionCard>
@@ -61,7 +65,7 @@ export default function DailyActionStrip({ orderToday, arrivingToday, expiringSo
         title="Expiring soon"
         icon="schedule"
         tone="reorder"
-        primary={expiryCount === 1 ? '1 Item Expiring Soon' : `${expiryCount} Items Expiring Soon`}
+        primary={!actions ? '—' : expiryCount ? expiryDetail : 'No items expiring soon'}
       >
         <Link className={`${styles.dailyControl} ${styles.dailyView}`} to="/inventory" aria-label="View inventory">
           View <span aria-hidden="true">→</span>

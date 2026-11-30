@@ -9,42 +9,41 @@ const rupees = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 });
 
-export default function KpiStrip({ value, sales, counts, criticalItems }) {
-  const salesChange = sales.yesterday ? Math.round((sales.units / sales.yesterday - 1) * 100) : null;
-  const criticalNames = criticalItems.map(item => item.shortName ?? item.name).join(' • ');
+export default function KpiStrip({ kpis, yesterdaySales }) {
+  const salesChange = yesterdaySales ? Math.round(kpis.salesChangePct) : null;
+  const criticalNames = kpis?.criticalItems?.join(' • ');
   const cards = [
     {
       label: 'Total Inventory Value',
       icon: 'account_balance_wallet',
-      metric: rupees.formatToParts(value.amount).map(({ type, value: part }) => (
+      metric: kpis && rupees.formatToParts(kpis.totalInventoryValue).map(({ type, value: part }) => (
         type === 'currency' ? <span className={styles.kpiCurrency} key={type}>{part}</span> : part
       )),
-      change: value.change,
-      detail: 'vs last month',
+      detail: '—',
     },
     {
       label: "Today's Sales",
       icon: 'trending_up',
-      metric: sales.units,
-      unit: 'units',
+      metric: kpis?.todaySalesUnits,
+      unit: kpis ? 'units' : undefined,
       change: salesChange,
-      detail: salesChange === null ? 'No sales yesterday' : 'vs yesterday',
+      detail: !kpis ? '—' : salesChange === null ? 'No sales yesterday' : 'vs yesterday',
     },
     {
       label: 'Items Needing Reorder',
       icon: 'production_quantity_limits',
-      metric: counts.reorder,
+      metric: kpis?.reorderCount,
       detail: 'At or below ROP',
-      tone: counts.reorder ? 'reorder' : undefined,
+      tone: kpis?.reorderCount ? 'reorder' : undefined,
       to: '/inventory',
     },
     {
       label: 'Critical Stock Level',
       icon: 'warning',
-      metric: counts.critical,
-      detail: criticalNames || 'No critical items',
+      metric: kpis?.criticalCount,
+      detail: !kpis ? '—' : criticalNames || 'No critical items',
       detailTone: criticalNames ? 'critical' : undefined,
-      tone: counts.critical ? 'critical' : undefined,
+      tone: kpis?.criticalCount ? 'critical' : undefined,
       to: '/inventory',
     },
   ];
@@ -58,7 +57,7 @@ export default function KpiStrip({ value, sales, counts, criticalItems }) {
             <h2>{card.label}<Icon name={card.icon} /></h2>
             <div className={styles.kpiBottom}>
               <p className={styles.kpiFigure}>
-                {card.metric}{card.unit && <small className={styles.kpiUnit}> {card.unit}</small>}
+                {card.metric ?? '—'}{card.unit && <small className={styles.kpiUnit}> {card.unit}</small>}
               </p>
               <p className={styles.kpiDetail} data-tone={card.detailTone}>
                 {card.change != null && (
