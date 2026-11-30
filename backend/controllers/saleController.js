@@ -36,14 +36,18 @@ exports.logSale = async (req, res) => {
       return res.status(400).json({ message: 'Valid date in YYYY-MM-DD format is required' });
     }
 
-    // Decrement against the current stock so a concurrent receipt is retained.
+    // Atomically decrement only when sufficient stock is available.
     const item = await Item.findOneAndUpdate(
-      { _id: targetItemId, user: req.user._id },
-      [{ $set: { currentStock: { $max: [0, { $subtract: ['$currentStock', qty] }] } } }],
+      { _id: targetItemId, user: req.user._id, currentStock: { $gte: qty } },
+      { $inc: { currentStock: -qty } },
       { new: true }
     );
     if (!item) {
-      return res.status(404).json({ message: 'Item not found in your inventory' });
+      const existing = await Item.findOne({ _id: targetItemId, user: req.user._id }).select('currentStock').lean();
+      if (!existing) {
+        return res.status(404).json({ message: 'Item not found in your inventory' });
+      }
+      return res.status(400).json({ message: `Insufficient stock: only ${existing.currentStock} unit(s) available` });
     }
 
     // Create the sale record
@@ -52,7 +56,6 @@ exports.logSale = async (req, res) => {
       item: item._id,
       quantitySold: qty,
       unitPriceAtSale: item.unitPrice || 0,
-      costPriceAtSale: item.costPrice || 0,
       unitProfitAtSale: item.unitProfit || 0,
       date
     });

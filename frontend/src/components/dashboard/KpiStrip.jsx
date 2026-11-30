@@ -9,6 +9,8 @@ export default function KpiStrip({ kpis, yesterdaySales }) {
   const profit = kpis?.todayProfit;
   const profitChange = kpis?.profitChangePct;
   const salesChange = yesterdaySales ? Math.round(kpis.salesChangePct) : null;
+  const criticalCount = kpis?.criticalCount || 0;
+  const needsReorderTotal = (kpis?.reorderCount || 0) + criticalCount;
   const cards = [
     {
       label: "Today's Sales Revenue",
@@ -38,9 +40,16 @@ export default function KpiStrip({ kpis, yesterdaySales }) {
     {
       label: 'Items Needing Reorder',
       icon: 'production_quantity_limits',
-      metric: kpis?.reorderCount,
-      detail: 'At or below ROP',
-      tone: kpis?.reorderCount ? 'reorder' : undefined,
+      metric: kpis ? needsReorderTotal : undefined,
+      detail: (
+        <>
+          At or below ROP
+          {criticalCount > 0 && (
+            <>{' · '}<strong className={styles.kpiChange} data-tone="critical">{criticalCount} critical</strong></>
+          )}
+        </>
+      ),
+      tone: needsReorderTotal ? 'reorder' : undefined,
       to: '/inventory',
     },
   ];

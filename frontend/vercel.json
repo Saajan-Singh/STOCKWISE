@@ -19,6 +19,10 @@
     {
       "source": "/inventory",
       "destination": "/dashboard/"
+    },
+    {
+      "source": "/sales",
+      "destination": "/dashboard/"
     }
   ]
 }

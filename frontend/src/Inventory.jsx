@@ -6,10 +6,19 @@ import styles from './components/dashboard/dashboard.module.css';
 import { createShipment, deleteItem, getItems, getSales } from './services/api.js';
 import useApiData, { dataUpdatedEvent } from './services/useApiData.js';
 
+function localDateKey(date = new Date()) {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 async function loadInventory(signal) {
   const [items, sales] = await Promise.all([getItems({ signal }), getSales({ signal })]);
-  const today = new Date().toISOString().slice(0, 10);
-  const windowStart = new Date(Date.parse(today) - 29 * 86_400_000).toISOString().slice(0, 10);
+  const now = new Date();
+  const today = localDateKey(now);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+  const windowStart = localDateKey(start);
   const unitsByItem = new Map();
   for (const sale of sales) {
     const itemId = sale.item?._id ?? sale.item;
@@ -24,7 +33,7 @@ async function loadInventory(signal) {
     const days = demand > 0 ? stock / demand : stock === 0 ? 0 : Infinity;
     let status = 'healthy';
     if ((!unitsByItem.has(itemId) && stock === 0) || (demand === 0 && rop === 0)) status = 'noData';
-    else if (stock === 0 || days <= 2) status = 'critical';
+    else if (stock === 0 || (safetyStock > 0 && stock <= safetyStock) || days <= 2) status = 'critical';
     else if (stock <= rop) status = 'reorder';
 
     return {

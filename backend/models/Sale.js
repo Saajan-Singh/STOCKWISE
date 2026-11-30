@@ -22,11 +22,6 @@ const saleSchema = new mongoose.Schema(
       default: null,
       min: 0
     },
-    costPriceAtSale: {
-      type: Number,
-      default: null,
-      min: 0
-    },
     unitProfitAtSale: {
       type: Number,
       default: null,

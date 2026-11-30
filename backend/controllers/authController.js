@@ -6,7 +6,11 @@ const generateToken = (id) => {
 };
 
 exports.registerUser = async (req, res) => {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body ?? {};
+    if (![name, email, password].every(value => typeof value === 'string' && value.trim())) {
+        return res.status(400).json({ message: 'Name, email, and password are required' });
+    }
+
     try {
         const userExists = await User.findOne({ email });
         if (userExists) return res.status(400).json({ message: 'User already exists' });
@@ -19,6 +23,9 @@ exports.registerUser = async (req, res) => {
             token: generateToken(user._id)
         });
     } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({ message: error.message });
+        }
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 };
