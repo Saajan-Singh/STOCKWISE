@@ -147,6 +147,20 @@
   var btnOpenLogSale   = document.getElementById('btn-open-log-sale');
   var btnCloseLogSale  = document.getElementById('btn-close-log-sale');
 
+  window.addEventListener('stockwise:data-updated', function (event) {
+    var itemId = event.detail && event.detail.deletedItemId;
+    if (!itemId) return;
+    Storage.forgetItem(itemId);
+    if (!logSaleSelect) return;
+    for (var option of logSaleSelect.options) {
+      if (option.value === itemId) {
+        if (option.selected) logSaleSelect.value = '';
+        option.remove();
+        break;
+      }
+    }
+  });
+
   function populateItemSelect() {
     if (!logSaleSelect) return;
     var items = Storage.getItems();

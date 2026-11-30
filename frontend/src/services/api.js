@@ -38,5 +38,6 @@ export function receiveShipment(shipmentId) {
 }
 
 export const getItems = options => request('/api/items', options);
+export const deleteItem = itemId => request(`/api/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' });
 export const getShipments = options => request('/api/shipments', options);
 export const getSales = options => request('/api/sales', options);

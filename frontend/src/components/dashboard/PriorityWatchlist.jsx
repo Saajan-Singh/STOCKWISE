@@ -5,10 +5,10 @@ import styles from './dashboard.module.css';
 
 const statusNames = { critical: 'Critical', reorder: 'Reorder', healthy: 'Healthy', noData: 'No Data' };
 const columns = ['Item Name', 'Stock', 'Avg Demand', 'ROP', 'Days Left', 'Status', 'Action'];
-const inventoryColumns = [columns[0], 'SKU', ...columns.slice(1)];
+const inventoryColumns = [columns[0], 'SKU', ...columns.slice(1, -1), 'Actions'];
 const statusOrder = ['critical', 'reorder', 'healthy', 'noData'];
 
-export default function PriorityWatchlist({ items, prioritySkus, counts, onRestock, fullInventory = false }) {
+export default function PriorityWatchlist({ items, prioritySkus, counts, onRestock, onRemove, fullInventory = false }) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -57,7 +57,12 @@ export default function PriorityWatchlist({ items, prioritySkus, counts, onResto
                 <td>{item.rop === null ? '—' : `${item.rop} ${item.unit}`}</td>
                 <td>{item.days === null ? '—' : <span className={styles.daysPill} data-tone={item.status}>~{item.days} days</span>}</td>
                 <td><span className={styles.statusBadge} data-tone={item.status}>{statusNames[item.status]}</span></td>
-                <td>{item.orderQty ? <button type="button" className={styles.rowAction} aria-label={`${item.status === 'critical' ? 'Restock' : 'Order'} ${item.name}`} onClick={() => onRestock([item])}>{item.status === 'critical' ? 'Restock' : 'Order'}</button> : '—'}</td>
+                <td>
+                  <div className={styles.inventoryRowActions}>
+                    {item.orderQty ? <button type="button" className={styles.rowAction} aria-label={`${item.status === 'critical' ? 'Restock' : 'Order'} ${item.name}`} onClick={() => onRestock([item])}>{item.status === 'critical' ? 'Restock' : 'Order'}</button> : !onRemove && '—'}
+                    {onRemove && <button type="button" className={styles.removeAction} aria-label={`Remove ${item.name}`} onClick={() => onRemove(item)}>Remove</button>}
+                  </div>
+                </td>
               </tr>
             ))}
             {rows.length === 0 && <tr><td className={styles.noRows} colSpan={fullInventory ? inventoryColumns.length : columns.length}>No items match your filters.</td></tr>}

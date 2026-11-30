@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PriorityWatchlist from './components/dashboard/PriorityWatchlist.jsx';
 import { PanelHeader, RequestError } from './components/dashboard/PanelControls.jsx';
 import styles from './components/dashboard/dashboard.module.css';
-import { getItems, getSales } from './services/api.js';
+import { deleteItem, getItems, getSales } from './services/api.js';
 import useApiData, { dataUpdatedEvent } from './services/useApiData.js';
 
 async function loadInventory(signal) {
@@ -62,7 +62,55 @@ function RestockDraft({ items, onClose, onSave }) {
   );
 }
 
-function Inventory({ items, error, refresh }) {
+function RemoveItemDialog({ item, onClose, onRemoved }) {
+  const dialog = useRef(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  async function confirmRemoval() {
+    setSubmitting(true);
+    setError('');
+    try {
+      await deleteItem(item.itemId);
+    } catch (error) {
+      setError(error.message || 'Could not remove the item. Try again.');
+      setSubmitting(false);
+      return;
+    }
+    dialog.current?.close();
+    onRemoved(item.itemId);
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className={`${styles.restockDialog} ${styles.removeDialog}`}
+      aria-labelledby="remove-item-heading"
+      aria-describedby="remove-item-details"
+      onCancel={event => { if (submitting) event.preventDefault(); }}
+      onClose={onClose}
+    >
+      <h2 id="remove-item-heading">Remove item from stock</h2>
+      <div id="remove-item-details">
+        <p className={styles.removeItemIdentity}><strong>{item.name}</strong> <span>{item.sku}</span></p>
+        <p>This will also remove the item's associated sales and shipments.</p>
+      </div>
+      {error && <p className={styles.removeError} role="alert">{error}</p>}
+      <div className={styles.dialogActions}>
+        <button type="button" disabled={submitting} onClick={() => dialog.current.close()}>Cancel</button>
+        <button type="button" className={styles.confirmRemove} disabled={submitting} onClick={confirmRemoval}>
+          {submitting ? 'Removing...' : 'Confirm remove'}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+function Inventory({ items, error, refresh, onRemoved }) {
   const navigate = useNavigate();
   const { pathname, search, hash, state } = useLocation();
   const orderDraft = state?.orderDraft;
@@ -72,6 +120,7 @@ function Inventory({ items, error, refresh }) {
     return item ? [{ ...item, orderQty: orderDraft.quantity }] : [];
   });
   const [drafts, setDrafts] = useState([]);
+  const [itemToRemove, setItemToRemove] = useState(null);
   const counts = {
     critical: items.filter(item => item.status === 'critical').length,
     reorder: items.filter(item => item.status === 'reorder').length,
@@ -94,7 +143,7 @@ function Inventory({ items, error, refresh }) {
           </ul>
         </details>
       )}
-      <PriorityWatchlist items={items} counts={counts} onRestock={setRestockItems} fullInventory />
+      <PriorityWatchlist items={items} counts={counts} onRestock={setRestockItems} onRemove={setItemToRemove} fullInventory />
       {restockItems.length > 0 && (
         <RestockDraft
           items={restockItems}
@@ -102,19 +151,30 @@ function Inventory({ items, error, refresh }) {
           onSave={items => setDrafts(previous => [...previous, items])}
         />
       )}
+      {itemToRemove && (
+        <RemoveItemDialog item={itemToRemove} onClose={() => setItemToRemove(null)} onRemoved={onRemoved} />
+      )}
     </div>
   );
 }
 
 export default function InventoryPage() {
   const { data: items, error, refresh } = useApiData(loadInventory);
+  const [removedIds, setRemovedIds] = useState(() => new Set());
 
   useEffect(() => {
     window.addEventListener(dataUpdatedEvent, refresh);
     return () => window.removeEventListener(dataUpdatedEvent, refresh);
   }, [refresh]);
 
-  if (items) return <Inventory items={items} error={error} refresh={refresh} />;
+  function handleRemoved(itemId) {
+    setRemovedIds(previous => new Set(previous).add(itemId));
+    window.dispatchEvent(new CustomEvent(dataUpdatedEvent, { detail: { deletedItemId: itemId } }));
+  }
+
+  if (items) {
+    return <Inventory items={items.filter(item => !removedIds.has(item.itemId))} error={error} refresh={refresh} onRemoved={handleRemoved} />;
+  }
 
   return (
     <div className={styles.dashboard}>

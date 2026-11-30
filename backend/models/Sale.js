@@ -17,6 +17,11 @@ const saleSchema = new mongoose.Schema(
       required: [true, 'Quantity sold is required'],
       min: [1, 'Quantity must be at least 1']
     },
+    unitPriceAtSale: {
+      type: Number,
+      default: null,
+      min: 0
+    },
     date: {
       type: String,
       required: [true, 'Sale date is required (YYYY-MM-DD)'],

@@ -1,5 +1,6 @@
 const Item = require('../models/Item');
 const Sale = require('../models/Sale');
+const Shipment = require('../models/Shipment');
 
 // @desc    Get all items for the logged-in user
 // @route   GET /api/items
@@ -97,20 +98,22 @@ exports.updateItem = async (req, res) => {
   }
 };
 
-// @desc    Delete an item and its associated sales records
+// @desc    Delete an item and its associated sales and shipments
 // @route   DELETE /api/items/:id
 // @access  Private
 exports.deleteItem = async (req, res) => {
+  const user = req.user._id;
+
   try {
-    const item = await Item.findOneAndDelete({ _id: req.params.id, user: req.user._id });
+    const item = await Item.findOneAndDelete({ _id: req.params.id, user });
     if (!item) {
       return res.status(404).json({ message: 'Item not found' });
     }
 
-    // Clean up sales history for this item
-    await Sale.deleteMany({ item: req.params.id, user: req.user._id });
+    const related = { user, item: item._id };
+    await Promise.all([Sale.deleteMany(related), Shipment.deleteMany(related)]);
 
-    res.json({ message: 'Item and associated sales records deleted successfully' });
+    res.status(200).json({ message: 'Item removed', deletedId: item._id });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

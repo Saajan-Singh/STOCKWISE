@@ -16,6 +16,7 @@ var BASE_URL = typeof API_BASE_URL !== 'undefined'
 var ITEMS_KEY = 'inventory_items';
 var SALES_KEY = 'sales_log';
 var USERS_KEY = 'registered_users';
+var removedItemIds = new Set();
 
 /* ================================================================
    INTERNAL HELPERS
@@ -111,6 +112,21 @@ function saveItems(items) {
   safeWrite(ITEMS_KEY, items);
 }
 
+function hasRemovedItem(item) {
+  return removedItemIds.has(item.id) || removedItemIds.has(item._id);
+}
+
+function belongsToRemovedItem(sale) {
+  return removedItemIds.has(sale.itemId)
+    || (sale.item && (typeof sale.item === 'object' ? hasRemovedItem(sale.item) : removedItemIds.has(sale.item)));
+}
+
+function forgetItem(itemId) {
+  removedItemIds.add(itemId);
+  saveItems(getItems().filter(function (item) { return !hasRemovedItem(item); }));
+  saveSales(getSales().filter(function (sale) { return !belongsToRemovedItem(sale); }));
+}
+
 async function fetchItems() {
   var token = localStorage.getItem('token');
   if (!token) return getItems();
@@ -131,7 +147,7 @@ async function fetchItems() {
   }
 
   var data = await res.json();
-  var normalized = Array.isArray(data) ? data.map(normalizeItem) : [];
+  var normalized = Array.isArray(data) ? data.map(normalizeItem).filter(function (item) { return item && !hasRemovedItem(item); }) : [];
   saveItems(normalized);
   return normalized;
 }
@@ -259,7 +275,7 @@ async function fetchSales() {
     }
 
     var data = await res.json();
-    var normalized = Array.isArray(data) ? data.map(normalizeSale) : [];
+    var normalized = Array.isArray(data) ? data.map(normalizeSale).filter(function (sale) { return sale && !belongsToRemovedItem(sale); }) : [];
     saveSales(normalized);
     return normalized;
   } catch (err) {
@@ -393,6 +409,7 @@ var Storage = {
   addItem: addItem,
   updateItem: updateItem,
   deleteItem: deleteItem,
+  forgetItem: forgetItem,
 
   /* Sales */
   getSales: getSales,

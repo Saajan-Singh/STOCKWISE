@@ -3,23 +3,19 @@ import { Link } from 'react-router-dom';
 import { Icon } from './PanelControls.jsx';
 import styles from './dashboard.module.css';
 
-const rupees = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 0,
-});
-
 export default function KpiStrip({ kpis, yesterdaySales }) {
+  const revenue = kpis?.todaySalesRevenue;
+  const revenueChange = kpis?.revenueChangePct;
   const salesChange = yesterdaySales ? Math.round(kpis.salesChangePct) : null;
   const criticalNames = kpis?.criticalItems?.join(' • ');
   const cards = [
     {
-      label: 'Total Inventory Value',
+      label: "Today's Sales Revenue",
       icon: 'account_balance_wallet',
-      metric: kpis && rupees.formatToParts(kpis.totalInventoryValue).map(({ type, value: part }) => (
-        type === 'currency' ? <span className={styles.kpiCurrency} key={type}>{part}</span> : part
-      )),
-      detail: '—',
+      metric: revenue == null ? undefined : <><span className={styles.kpiCurrency}>₹</span>{revenue.toLocaleString('en-IN')}</>,
+      change: revenueChange,
+      changeDigits: 1,
+      detail: revenue == null ? '—' : revenueChange == null ? '— vs yesterday' : 'vs yesterday',
     },
     {
       label: "Today's Sales",
@@ -63,7 +59,7 @@ export default function KpiStrip({ kpis, yesterdaySales }) {
                 {card.change != null && (
                   <>
                     <strong className={styles.kpiChange} data-tone={card.change < 0 ? 'critical' : 'healthy'}>
-                      {card.change >= 0 ? '+' : ''}{card.change}%
+                      {card.change >= 0 ? '+' : ''}{card.change.toFixed(card.changeDigits)}%
                     </strong>{' '}
                   </>
                 )}

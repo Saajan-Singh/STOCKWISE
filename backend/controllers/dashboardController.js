@@ -46,7 +46,12 @@ exports.getSummary = async (req, res, next) => {
       Item.find({ user }).select('name sku currentStock leadTimeDays safetyStock reorderQty unitPrice expiryDate').lean(),
       Sale.aggregate([
         { $match: { user, date: { $gte: dateKey(addDays(today, 1 - demandDays)), $lte: todayKey } } },
-        { $group: { _id: { item: '$item', date: '$date' }, units: { $sum: '$quantitySold' } } }
+        { $group: {
+          _id: { item: '$item', date: '$date' },
+          units: { $sum: '$quantitySold' },
+          snapshottedRevenue: { $sum: { $multiply: ['$quantitySold', { $ifNull: ['$unitPriceAtSale', 0] }] } },
+          legacyUnits: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$unitPriceAtSale', null] }, null] }, '$quantitySold', 0] } }
+        } }
       ]),
       Sale.distinct('item', { user, date: { $lte: todayKey } }),
       Shipment.aggregate([
@@ -62,10 +67,16 @@ exports.getSummary = async (req, res, next) => {
 
     const salesByDay = new Map();
     const salesByItem = new Map();
-    for (const { _id: { item, date }, units } of sales) {
+    const revenueByDay = new Map();
+    const itemPrices = new Map(items.map(item => [String(item._id), item.unitPrice ?? 0]));
+    for (const { _id: { item, date }, units, snapshottedRevenue, legacyUnits } of sales) {
       const itemId = String(item);
       salesByDay.set(date, (salesByDay.get(date) || 0) + units);
       salesByItem.set(itemId, (salesByItem.get(itemId) || 0) + units);
+      if (date >= yesterdayKey) {
+        const revenue = snapshottedRevenue + legacyUnits * (itemPrices.get(itemId) ?? 0);
+        revenueByDay.set(date, (revenueByDay.get(date) ?? 0) + revenue);
+      }
     }
 
     const restocksByDay = new Map(receipts.map(({ _id, units }) => [_id, units]));
@@ -102,10 +113,17 @@ exports.getSummary = async (req, res, next) => {
     const totalItems = items.length;
     const todaySalesUnits = salesByDay.get(todayKey) || 0;
     const yesterdaySalesUnits = salesByDay.get(yesterdayKey) || 0;
+    const todaySalesRevenue = revenueByDay.get(todayKey) ?? 0;
+    const yesterdaySalesRevenue = revenueByDay.get(yesterdayKey) ?? 0;
+    const revenueChangePct = yesterdaySalesRevenue > 0
+      ? Number((((todaySalesRevenue - yesterdaySalesRevenue) / yesterdaySalesRevenue) * 100).toFixed(1))
+      : null;
 
     res.json({
       kpis: {
         totalInventoryValue,
+        todaySalesRevenue,
+        revenueChangePct,
         todaySalesUnits,
         salesChangePct: yesterdaySalesUnits ? (todaySalesUnits - yesterdaySalesUnits) / yesterdaySalesUnits * 100 : 0,
         reorderCount: counts.reorder,
