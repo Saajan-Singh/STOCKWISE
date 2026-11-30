@@ -77,7 +77,7 @@ export default function StockMovementChart({ movement, range, onRangeChange, loa
             <XAxis dataKey="label" ticks={ticks} interval={0} axisLine={false} tickLine={false} tickMargin={10} height={25} padding={{ left: 10, right: 14 }}
               tick={({ x, y, payload }) => <text x={x} y={y} dy={4} textAnchor="middle" className={payload.value === today ? styles.todayTick : styles.chartTick}>{payload.value}</text>}
             />
-            <YAxis width={42} axisLine={false} tickLine={false} tick={{ className: styles.chartTick }} tickFormatter={value => `${value} u`} domain={[0, chartTop]} ticks={unitTicks} interval={0} />
+            <YAxis width={52} axisLine={false} tickLine={false} tick={{ className: styles.chartTick }} tickFormatter={value => `${value}\u00A0u`} domain={[0, chartTop]} ticks={unitTicks} interval={0} />
             <Tooltip content={<MovementTooltip />} cursor={{ stroke: '#a8b8c8', strokeDasharray: '3 3' }} />
             {movementSeries.map(({ key, name, color }) => (
               <Area

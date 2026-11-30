@@ -51,7 +51,7 @@ exports.receiveShipment = async (req, res, next) => {
     const result = await mongoose.connection.transaction(async session => {
       const shipment = await Shipment.findOne({ _id: id, user }).session(session);
       if (!shipment) return { status: 404, message: 'Shipment not found' };
-      if (shipment.status !== 'in_transit') return { status: 409, message: 'Shipment already received' };
+      if (shipment.status !== 'in_transit') return { status: 400, message: 'Only in-transit shipments can be marked received' };
 
       const updatedItem = await Item.findOneAndUpdate(
         { _id: shipment.item, user },
@@ -69,6 +69,30 @@ exports.receiveShipment = async (req, res, next) => {
 
     if (result.status) return res.status(result.status).json({ message: result.message });
     res.json(result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.markShipmentNotReceived = async (req, res, next) => {
+  const { id } = req.params;
+  const user = req.user._id;
+
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({ message: 'A valid shipment ID is required' });
+  }
+
+  try {
+    const shipment = await Shipment.findOneAndUpdate(
+      { _id: id, user, status: 'in_transit' },
+      { $set: { status: 'not_received' } },
+      { new: true, runValidators: true }
+    );
+    if (!shipment) {
+      return res.status(400).json({ message: 'Shipment not found or no longer in transit' });
+    }
+
+    res.json({ shipment });
   } catch (error) {
     next(error);
   }

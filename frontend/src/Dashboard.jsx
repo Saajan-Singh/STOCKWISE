@@ -4,7 +4,7 @@ import InventoryHealthCard from './components/dashboard/InventoryHealthCard.jsx'
 import KpiStrip from './components/dashboard/KpiStrip.jsx';
 import { RequestError } from './components/dashboard/PanelControls.jsx';
 import styles from './components/dashboard/dashboard.module.css';
-import { getDashboardSummary, receiveShipment } from './services/api.js';
+import { getDashboardSummary, markShipmentReceived } from './services/api.js';
 import useApiData, { dataUpdatedEvent } from './services/useApiData.js';
 
 const StockMovementChart = lazy(() => import('./components/dashboard/StockMovementChart.jsx'));
@@ -35,12 +35,15 @@ export default function Dashboard({ summary, error, loading, refresh, range, set
   async function markReceived(shipment) {
     setReceipt({ shipment, status: 'pending' });
     try {
-      await receiveShipment(shipment.shipmentId);
+      await markShipmentReceived(shipment.shipmentId);
     } catch (error) {
-      if (error.status !== 409) {
-        setReceipt({ shipment, status: 'error' });
+      if (error.status === 400 || error.status === 409) {
+        setReceipt(null);
+        window.dispatchEvent(new CustomEvent(dataUpdatedEvent));
         return;
       }
+      setReceipt({ shipment, status: 'error' });
+      return;
     }
     setReceipt({ shipment, status: 'success' });
     window.dispatchEvent(new CustomEvent(dataUpdatedEvent));

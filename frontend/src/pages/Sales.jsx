@@ -62,13 +62,6 @@ export default function Sales() {
       <section className={styles.panel} aria-labelledby="sales-heading">
         <PanelHeader id="sales-heading" title="Sales" icon="receipt_long">
           <div className={styles.salesHeaderTools}>
-            {data && (
-              <dl className={styles.salesSummary} aria-live="polite">
-                <div><dt>Records</dt><dd>{numbers.format(data.records.length)}</dd></div>
-                <div><dt>Units sold</dt><dd>{numbers.format(data.totalUnits)}</dd></div>
-                <div><dt>Revenue</dt><dd>₹{numbers.format(data.totalRevenue)}</dd></div>
-              </dl>
-            )}
             <label className={styles.searchField}>
               <input
                 type="search"
@@ -79,6 +72,13 @@ export default function Sales() {
               />
               <Icon name="search" />
             </label>
+            {data && (
+              <dl className={styles.salesSummary} aria-live="polite">
+                <div><dt>Records</dt><dd>{numbers.format(data.records.length)}</dd></div>
+                <div><dt>Units sold</dt><dd>{numbers.format(data.totalUnits)}</dd></div>
+                <div><dt>Revenue</dt><dd>₹{numbers.format(data.totalRevenue)}</dd></div>
+              </dl>
+            )}
           </div>
         </PanelHeader>
         {rows ? (

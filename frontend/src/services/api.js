@@ -41,8 +41,12 @@ export function getDashboardSummary(range = '7d', options) {
   return request(`/api/dashboard/summary?${query}`, options);
 }
 
-export function receiveShipment(shipmentId) {
+export function markShipmentReceived(shipmentId) {
   return request(`/api/shipments/${encodeURIComponent(shipmentId)}/receive`, { method: 'PATCH' });
+}
+
+export function markShipmentNotReceived(shipmentId) {
+  return request(`/api/shipments/${encodeURIComponent(shipmentId)}/not-received`, { method: 'PATCH' });
 }
 
 export function createShipment({ item, quantity, expectedDate, supplierName }) {

@@ -19,7 +19,7 @@ const shipmentSchema = new mongoose.Schema({
       message: 'Expected date must be a valid date in YYYY-MM-DD format'
     }
   },
-  status: { type: String, enum: ['in_transit', 'received'], default: 'in_transit' },
+  status: { type: String, enum: ['in_transit', 'received', 'not_received'], default: 'in_transit' },
   receivedAt: { type: Date, default: null }
 }, { timestamps: true });
 

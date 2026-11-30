@@ -71,7 +71,8 @@ function UserProfile({ user }) {
   );
 }
 
-export default function Sidebar({ storeName = 'Main Warehouse', activePage, counts, user }) {
+export default function Sidebar({ storeName, activePage, counts, user }) {
+  const shopName = storeName?.trim().replace(/(?:^|\s+)warehouse$/i, '') || 'Main';
   const badges = {};
   if (counts) {
     badges.inventory = {
@@ -90,7 +91,7 @@ export default function Sidebar({ storeName = 'Main Warehouse', activePage, coun
     <div className="sidebar__inner">
       <div>
         <header className="sidebar__header">
-          <h2 className="sidebar__title" id="sidebar-store-name">{storeName}</h2>
+          <h2 className="sidebar__title" id="sidebar-store-name">{shopName}</h2>
         </header>
         <nav className="sidebar__navigation" aria-label="Warehouse navigation">
           <NavigationGroup label="Operations" items={operations} activePage={activePage} badges={badges} />

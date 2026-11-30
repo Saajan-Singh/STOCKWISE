@@ -274,6 +274,7 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .panelFooter strong { color: var(--tone, var(--ink)); }
 
 .watchlistTools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-left: auto; }
+.inventoryHeaderTools { justify-content: flex-end; }
 .searchField { display: flex; align-items: center; width: clamp(152px, 15vw, 216px); padding-right: 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
 .searchField input { width: 100%; min-width: 0; min-height: 30px; border: 0; background: transparent; color: var(--ink); padding: 5px 8px; font: 500 11px/1.2 var(--mono); }
 .searchField input::placeholder { color: var(--muted); text-transform: uppercase; }
@@ -294,7 +295,7 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .watchlist th:last-child, .watchlist td:last-child { text-align: center; }
 .itemSku { display: block; margin-top: 4px; color: var(--muted); font: 500 10px/1.25 var(--mono); }
 .watchlist .stockCell { color: var(--tone, var(--ink)); font-weight: 700; }
-.salesHeaderTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-inline-start: auto; }
+.salesHeaderTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0; margin-left: auto; }
 .salesSummary {
   display: flex;
   flex-wrap: wrap;
@@ -385,6 +386,23 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .activityLink { display: inline-flex; align-items: center; gap: 6px; }
 .activityLink .icon { font-size: 14px; }
 
+.shipmentActions { display: inline-flex; align-items: center; gap: 6px; }
+.shipmentActions button, .shipmentStatusBadge {
+  border: 2px solid currentColor;
+  border-radius: 0;
+  font: 700 10px/1.2 var(--mono);
+  text-transform: uppercase;
+}
+.shipmentActions button { min-height: 30px; padding: 4px 8px; }
+.shipmentActions button:disabled { opacity: .65; cursor: default; }
+.shipmentActions .shipmentReceive { border-color: var(--ink); background: var(--ink); color: #fff; }
+.shipmentActions .shipmentNotReceived { background: #fff; color: #b91c1c; }
+.shipmentReceive:hover:not(:disabled) { background: #304458; }
+.shipmentNotReceived:hover:not(:disabled) { background: #fff0eb; }
+.shipmentStatusBadge { display: inline-block; padding: 4px 8px; background: #fff0eb; color: #b91c1c; }
+.shipmentStatusBadge[data-status='received'] { background: #ecfdf5; color: #047857; }
+.shipmentActionError { max-width: 220px; margin: 6px auto 0; color: #b91c1c; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+
 .restockDialog {
   position: fixed;
   inset: 0;
@@ -462,6 +480,7 @@ a.kpiCard:focus-visible { box-shadow: inset 0 0 0 2px var(--tone, var(--muted));
 .dailyView:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 @media (min-width: 1051px) and (min-height: 640px), (min-width: 951px) and (min-height: 760px) {
+  .dashboard[data-dashboard-overview] { height: 100%; }
   .movementGrid { grid-template-rows: minmax(0, 1fr); }
   .chart, .chartLoading, .donutArea { min-height: 0; }
 }

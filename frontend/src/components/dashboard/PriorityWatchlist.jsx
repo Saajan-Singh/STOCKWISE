@@ -33,13 +33,16 @@ export default function PriorityWatchlist({ items, prioritySkus, counts, onResto
   return (
     <section className={styles.panel} aria-labelledby="watchlist-heading">
       <PanelHeader id="watchlist-heading" icon="visibility" title={fullInventory ? 'Inventory' : 'Priority watchlist'}>
-        <div className={styles.watchlistTools}>
+        <div className={fullInventory ? `${styles.watchlistTools} ${styles.inventoryHeaderTools}` : styles.watchlistTools}>
           <label className={styles.searchField}>
             <input type="search" aria-label="Filter SKU or item" placeholder="Filter SKU / Item..." value={search} onChange={event => setSearch(event.target.value)} />
             <Icon name="search" />
           </label>
-          {fullInventory && <SegmentedControl label="Filter by stock status" options={options} selected={filter} onChange={setFilter} />}
-          <Link className={styles.inlineLink} to={fullInventory ? '/dashboard/' : '/inventory'}>{fullInventory ? 'Dashboard' : 'View all'} <span aria-hidden="true">{fullInventory ? '↗' : '→'}</span></Link>
+          {fullInventory ? (
+            <SegmentedControl label="Filter by stock status" options={options} selected={filter} onChange={setFilter} />
+          ) : (
+            <Link className={styles.inlineLink} to="/inventory">View all <span aria-hidden="true">→</span></Link>
+          )}
         </div>
       </PanelHeader>
       <div className={styles.tableScroll}>
