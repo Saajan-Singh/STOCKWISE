@@ -144,9 +144,14 @@
               placeholder="0" min="0" step="0.01" />
           </div>
           <div class="modal-field">
-            <label class="modal-field__label" for="item-expiry-date">Expiry Date</label>
-            <input class="modal-field__input" type="date" id="item-expiry-date" name="item-expiry-date" />
+            <label class="modal-field__label" for="item-unit-profit">Profit per Unit (₹)</label>
+            <input class="modal-field__input" type="number" id="item-unit-profit" name="item-unit-profit"
+              placeholder="0" min="0" step="0.01" />
           </div>
+        </div>
+        <div class="modal-field">
+          <label class="modal-field__label" for="item-expiry-date">Expiry Date</label>
+          <input class="modal-field__input" type="date" id="item-expiry-date" name="item-expiry-date" />
         </div>
         <div class="modal-error" id="add-item-error" role="alert"></div>
         <button class="modal-submit" type="submit">

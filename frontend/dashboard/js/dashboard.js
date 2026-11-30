@@ -119,6 +119,7 @@
         safetyStock:  addItemForm.elements['item-safety'].value,
         reorderQty:   addItemForm.elements['item-reorder-qty'].value,
         unitPrice:    addItemForm.elements['item-unit-price'] ? addItemForm.elements['item-unit-price'].value : 0,
+        unitProfit:   addItemForm.elements['item-unit-profit'].value,
         expiryDate:   addItemForm.elements['item-expiry-date'] ? addItemForm.elements['item-expiry-date'].value : ''
       });
 

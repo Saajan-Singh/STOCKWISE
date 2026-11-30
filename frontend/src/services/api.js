@@ -1,11 +1,12 @@
 const defaultApiUrl = 'https://stockwise-133m.onrender.com';
 const apiUrl = (import.meta.env.VITE_API_URL?.trim() || window.API_BASE_URL || defaultApiUrl).replace(/\/+$/, '');
 
-async function request(path, { method = 'GET', signal } = {}) {
+async function request(path, { method = 'GET', signal, body } = {}) {
   const token = localStorage.getItem('token');
   const response = await fetch(`${apiUrl}${path}`, {
     method,
     signal,
+    body: JSON.stringify(body),
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -30,11 +31,25 @@ async function request(path, { method = 'GET', signal } = {}) {
 }
 
 export function getDashboardSummary(range = '7d', options) {
-  return request(`/api/dashboard/summary?${new URLSearchParams({ range })}`, options);
+  const now = new Date();
+  const year = String(now.getFullYear()).padStart(4, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const localToday = `${year}-${month}-${day}`;
+  const { timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  const query = new URLSearchParams({ range, today: localToday, timeZone });
+  return request(`/api/dashboard/summary?${query}`, options);
 }
 
 export function receiveShipment(shipmentId) {
   return request(`/api/shipments/${encodeURIComponent(shipmentId)}/receive`, { method: 'PATCH' });
+}
+
+export function createShipment({ item, quantity, expectedDate, supplierName }) {
+  return request('/api/shipments', {
+    method: 'POST',
+    body: { item, quantity, expectedDate, supplierName },
+  });
 }
 
 export const getItems = options => request('/api/items', options);

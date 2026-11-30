@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PriorityWatchlist from './components/dashboard/PriorityWatchlist.jsx';
 import { PanelHeader, RequestError } from './components/dashboard/PanelControls.jsx';
 import styles from './components/dashboard/dashboard.module.css';
-import { deleteItem, getItems, getSales } from './services/api.js';
+import { createShipment, deleteItem, getItems, getSales } from './services/api.js';
 import useApiData, { dataUpdatedEvent } from './services/useApiData.js';
 
 async function loadInventory(signal) {
@@ -28,13 +28,52 @@ async function loadInventory(signal) {
     else if (stock <= rop) status = 'reorder';
 
     return {
-      itemId, name, sku, stock, status, unit: 'units',
+      itemId, name, sku, stock, status, leadTimeDays, reorderQty, unit: 'units',
       demand: status === 'noData' ? null : demand,
       rop: status === 'noData' ? null : Math.ceil(rop),
       days: status === 'noData' || !Number.isFinite(days) ? null : Math.round(days * 10) / 10,
       orderQty: reorderQty || (status === 'critical' || status === 'reorder' ? Math.ceil(rop) : 0),
     };
   });
+}
+
+function defaultDeliveryDate(leadTimeDays) {
+  const date = new Date();
+  date.setDate(date.getDate() + (leadTimeDays || 0));
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function ReorderForm({ item, placingOrder, error, onCancel, onSubmit }) {
+  const formId = `reorder-${item.itemId}`;
+  return (
+    <form
+      id={formId}
+      className={styles.reorderForm}
+      aria-labelledby={`${formId}-heading`}
+      onSubmit={event => onSubmit(event, item.itemId)}
+      noValidate
+    >
+      <h3 id={`${formId}-heading`}>Reorder {item.name} (SKU: {item.sku})</h3>
+      <label>
+        Quantity to Reorder
+        <input name="quantity" type="number" min="1" step="any" defaultValue={item.reorderQty || 25} required disabled={placingOrder} />
+      </label>
+      <label>
+        Expected Delivery Date
+        <input name="expectedDate" type="date" defaultValue={defaultDeliveryDate(item.leadTimeDays)} required disabled={placingOrder} />
+      </label>
+      <div className={styles.reorderActions}>
+        <button type="button" className={styles.rowAction} onClick={onCancel} disabled={placingOrder}>Cancel</button>
+        <button type="submit" className={styles.darkButton} disabled={placingOrder}>
+          {placingOrder ? 'Placing...' : 'Confirm Order'}
+        </button>
+      </div>
+      {error && <p className={styles.reorderError} role="alert">{error}</p>}
+    </form>
+  );
 }
 
 function RestockDraft({ items, onClose, onSave }) {
@@ -121,6 +160,10 @@ function Inventory({ items, error, refresh, onRemoved }) {
   });
   const [drafts, setDrafts] = useState([]);
   const [itemToRemove, setItemToRemove] = useState(null);
+  const [orderingItemId, setOrderingItemId] = useState(null);
+  const [placingOrder, setPlacingOrder] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const [placedOrders, setPlacedOrders] = useState(() => new Map());
   const counts = {
     critical: items.filter(item => item.status === 'critical').length,
     reorder: items.filter(item => item.status === 'reorder').length,
@@ -129,6 +172,54 @@ function Inventory({ items, error, refresh, onRemoved }) {
   useEffect(() => {
     if (orderDraft) navigate({ pathname, search, hash }, { replace: true });
   }, [orderDraft, navigate, pathname, search, hash]);
+
+  useEffect(() => {
+    if (!placedOrders.size) return;
+    const nextExpiry = Math.min(...placedOrders.values());
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      setPlacedOrders(previous => new Map([...previous].filter(([, expiry]) => expiry > now)));
+    }, Math.max(0, nextExpiry - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [placedOrders]);
+
+  function toggleOrder(itemId) {
+    setOrderError('');
+    setOrderingItemId(current => current === itemId ? null : itemId);
+  }
+
+  async function submitOrder(event, itemId) {
+    event.preventDefault();
+    if (placingOrder) return;
+
+    const form = new FormData(event.currentTarget);
+    const quantity = Number(form.get('quantity'));
+    const expectedDate = form.get('expectedDate');
+    if (!Number.isFinite(quantity) || quantity < 1) {
+      setOrderError('Enter a quantity of at least 1.');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expectedDate)) {
+      setOrderError('Enter a valid expected delivery date.');
+      return;
+    }
+
+    setOrderError('');
+    setPlacingOrder(true);
+    try {
+      await createShipment({ item: itemId, quantity, expectedDate });
+    } catch (error) {
+      setOrderError(error.message || 'Could not place the order. Try again.');
+      return;
+    } finally {
+      setPlacingOrder(false);
+    }
+
+    const expiry = Date.now() + 2000;
+    setPlacedOrders(previous => new Map(previous).set(itemId, expiry));
+    setOrderingItemId(null);
+    window.dispatchEvent(new CustomEvent(dataUpdatedEvent));
+  }
 
   return (
     <div className={styles.dashboard}>
@@ -143,7 +234,46 @@ function Inventory({ items, error, refresh, onRemoved }) {
           </ul>
         </details>
       )}
-      <PriorityWatchlist items={items} counts={counts} onRestock={setRestockItems} onRemove={setItemToRemove} fullInventory />
+      <PriorityWatchlist
+        items={items}
+        counts={counts}
+        fullInventory
+        renderRowActions={item => {
+          const expanded = orderingItemId === item.itemId;
+          return (
+            <>
+              <div className={styles.inventoryRowActions}>
+                <button
+                  type="button"
+                  className={styles.rowAction}
+                  aria-label={`Order ${item.name}`}
+                  aria-expanded={expanded}
+                  aria-controls={expanded ? `reorder-${item.itemId}` : undefined}
+                  onClick={() => toggleOrder(item.itemId)}
+                  disabled={placingOrder}
+                >Order</button>
+                <button
+                  type="button"
+                  className={styles.removeAction}
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => setItemToRemove(item)}
+                  disabled={placingOrder && expanded}
+                >Remove</button>
+              </div>
+              <p className={styles.orderPlaced} role="status">{placedOrders.has(item.itemId) ? 'Order placed ✓' : ''}</p>
+            </>
+          );
+        }}
+        renderRowDetails={item => orderingItemId === item.itemId && (
+          <ReorderForm
+            item={item}
+            placingOrder={placingOrder}
+            error={orderError}
+            onCancel={() => toggleOrder(item.itemId)}
+            onSubmit={submitOrder}
+          />
+        )}
+      />
       {restockItems.length > 0 && (
         <RestockDraft
           items={restockItems}

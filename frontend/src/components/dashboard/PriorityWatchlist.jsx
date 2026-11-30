@@ -8,7 +8,7 @@ const columns = ['Item Name', 'Stock', 'Avg Demand', 'ROP', 'Days Left', 'Status
 const inventoryColumns = [columns[0], 'SKU', ...columns.slice(1, -1), 'Actions'];
 const statusOrder = ['critical', 'reorder', 'healthy', 'noData'];
 
-export default function PriorityWatchlist({ items, prioritySkus, counts, onRestock, onRemove, fullInventory = false }) {
+export default function PriorityWatchlist({ items, prioritySkus, counts, onRestock, renderRowActions, renderRowDetails, fullInventory = false }) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -28,6 +28,7 @@ export default function PriorityWatchlist({ items, prioritySkus, counts, onResto
     { value: 'critical', text: `Critical (${counts.critical})`, tone: 'critical' },
     { value: 'reorder', text: `Reorder (${counts.reorder})`, tone: 'reorder' },
   ];
+  const tableColumns = fullInventory ? inventoryColumns : columns;
 
   return (
     <section className={styles.panel} aria-labelledby="watchlist-heading">
@@ -43,29 +44,35 @@ export default function PriorityWatchlist({ items, prioritySkus, counts, onResto
       </PanelHeader>
       <div className={styles.tableScroll}>
         <table className={styles.watchlist}>
-          <thead><tr>{(fullInventory ? inventoryColumns : columns).map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
+          <thead><tr>{tableColumns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
           <tbody>
-            {rows.map(item => (
-              <tr key={item.sku} data-tone={item.status}>
-                <th scope="row">
-                  {item.name}
-                  {!fullInventory && <small className={styles.itemSku}>{item.sku}</small>}
-                </th>
-                {fullInventory && <td>{item.sku}</td>}
-                <td className={styles.stockCell}>{item.stock} {item.unit}</td>
-                <td>{item.demand === null ? '—' : `${item.demand.toFixed(1)} / day`}</td>
-                <td>{item.rop === null ? '—' : `${item.rop} ${item.unit}`}</td>
-                <td>{item.days === null ? '—' : <span className={styles.daysPill} data-tone={item.status}>~{item.days} days</span>}</td>
-                <td><span className={styles.statusBadge} data-tone={item.status}>{statusNames[item.status]}</span></td>
-                <td>
-                  <div className={styles.inventoryRowActions}>
-                    {item.orderQty ? <button type="button" className={styles.rowAction} aria-label={`${item.status === 'critical' ? 'Restock' : 'Order'} ${item.name}`} onClick={() => onRestock([item])}>{item.status === 'critical' ? 'Restock' : 'Order'}</button> : !onRemove && '—'}
-                    {onRemove && <button type="button" className={styles.removeAction} aria-label={`Remove ${item.name}`} onClick={() => onRemove(item)}>Remove</button>}
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && <tr><td className={styles.noRows} colSpan={fullInventory ? inventoryColumns.length : columns.length}>No items match your filters.</td></tr>}
+            {rows.map(item => {
+              const details = renderRowDetails?.(item);
+              const orderLabel = item.status === 'critical' ? 'Restock' : 'Order';
+              return (
+                <React.Fragment key={item.itemId ?? item.sku}>
+                  <tr data-tone={item.status}>
+                    <th scope="row">
+                      {item.name}
+                      {!fullInventory && <small className={styles.itemSku}>{item.sku}</small>}
+                    </th>
+                    {fullInventory && <td>{item.sku}</td>}
+                    <td className={styles.stockCell}>{item.stock} {item.unit}</td>
+                    <td>{item.demand === null ? '—' : `${item.demand.toFixed(1)} / day`}</td>
+                    <td>{item.rop === null ? '—' : `${item.rop} ${item.unit}`}</td>
+                    <td>{item.days === null ? '—' : <span className={styles.daysPill} data-tone={item.status}>~{item.days} days</span>}</td>
+                    <td><span className={styles.statusBadge} data-tone={item.status}>{statusNames[item.status]}</span></td>
+                    <td>
+                      {renderRowActions ? renderRowActions(item) : item.orderQty ? (
+                        <button type="button" className={styles.rowAction} aria-label={`${orderLabel} ${item.name}`} onClick={() => onRestock([item])}>{orderLabel}</button>
+                      ) : '—'}
+                    </td>
+                  </tr>
+                  {details && <tr><td className={styles.reorderCell} colSpan={tableColumns.length}>{details}</td></tr>}
+                </React.Fragment>
+              );
+            })}
+            {rows.length === 0 && <tr><td className={styles.noRows} colSpan={tableColumns.length}>No items match your filters.</td></tr>}
           </tbody>
         </table>
       </div>

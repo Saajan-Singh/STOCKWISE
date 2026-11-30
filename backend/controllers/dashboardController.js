@@ -15,6 +15,21 @@ function dateKey(date) {
   return date.toISOString().slice(0, 10);
 }
 
+function parseDateKey(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && dateKey(date) === value ? date : null;
+}
+
+function resolveTimeZone(value) {
+  if (typeof value !== 'string') return 'UTC';
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone: value }).resolvedOptions().timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
 function classifyItem(item, soldUnits, hasSalesHistory) {
   const avgDailyDemand = soldUnits / demandDays;
   const { currentStock, leadTimeDays, safetyStock } = item;
@@ -35,15 +50,17 @@ exports.getSummary = async (req, res, next) => {
   if (!days) return res.status(400).json({ message: 'Range must be 7d or 30d' });
 
   const user = req.user._id;
-  const today = new Date();
+  const localToday = parseDateKey(req.query.today);
+  const today = localToday ?? new Date();
   today.setUTCHours(0, 0, 0, 0);
+  const timeZone = localToday ? resolveTimeZone(req.query.timeZone) : 'UTC';
   const todayKey = dateKey(today);
   const yesterdayKey = dateKey(addDays(today, -1));
   const movementStart = addDays(today, 1 - days);
 
   try {
-    const [items, sales, itemsWithSales, receipts, nextShipment, inTransitCount] = await Promise.all([
-      Item.find({ user }).select('name sku currentStock leadTimeDays safetyStock reorderQty unitPrice expiryDate').lean(),
+    const [items, sales, recentSales, itemsWithSales, restocks, nextShipment, inTransitCount] = await Promise.all([
+      Item.find({ user }).select('name sku currentStock leadTimeDays safetyStock reorderQty unitPrice unitProfit expiryDate').lean(),
       Sale.aggregate([
         { $match: { user, date: { $gte: dateKey(addDays(today, 1 - demandDays)), $lte: todayKey } } },
         { $group: {
@@ -53,10 +70,22 @@ exports.getSummary = async (req, res, next) => {
           legacyUnits: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$unitPriceAtSale', null] }, null] }, '$quantitySold', 0] } }
         } }
       ]),
+      Sale.find({ user, date: { $in: [yesterdayKey, todayKey] } })
+        .select('item date quantitySold unitProfitAtSale')
+        .lean(),
       Sale.distinct('item', { user, date: { $lte: todayKey } }),
       Shipment.aggregate([
-        { $match: { user, status: 'received', receivedAt: { $gte: movementStart, $lt: addDays(today, 1) } } },
-        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$receivedAt', timezone: 'UTC' } }, units: { $sum: '$quantity' } } }
+        { $match: { user, status: { $in: ['in_transit', 'received'] } } },
+        { $project: {
+          quantity: 1,
+          movementDate: { $dateToString: {
+            format: '%Y-%m-%d',
+            date: { $cond: [{ $eq: ['$status', 'received'] }, '$receivedAt', '$createdAt'] },
+            timezone: timeZone
+          } }
+        } },
+        { $match: { movementDate: { $gte: dateKey(movementStart), $lte: todayKey } } },
+        { $group: { _id: '$movementDate', units: { $sum: '$quantity' } } }
       ]),
       Shipment.findOne({ user, status: 'in_transit', expectedDate: { $gte: todayKey } })
         .sort({ expectedDate: 1, createdAt: 1, _id: 1 })
@@ -68,18 +97,25 @@ exports.getSummary = async (req, res, next) => {
     const salesByDay = new Map();
     const salesByItem = new Map();
     const revenueByDay = new Map();
-    const itemPrices = new Map(items.map(item => [String(item._id), item.unitPrice ?? 0]));
+    const itemsById = new Map(items.map(item => [String(item._id), item]));
     for (const { _id: { item, date }, units, snapshottedRevenue, legacyUnits } of sales) {
       const itemId = String(item);
       salesByDay.set(date, (salesByDay.get(date) || 0) + units);
       salesByItem.set(itemId, (salesByItem.get(itemId) || 0) + units);
       if (date >= yesterdayKey) {
-        const revenue = snapshottedRevenue + legacyUnits * (itemPrices.get(itemId) ?? 0);
+        const revenue = snapshottedRevenue + legacyUnits * (itemsById.get(itemId)?.unitPrice ?? 0);
         revenueByDay.set(date, (revenueByDay.get(date) ?? 0) + revenue);
       }
     }
 
-    const restocksByDay = new Map(receipts.map(({ _id, units }) => [_id, units]));
+    const profitByDay = new Map();
+    for (const sale of recentSales) {
+      const item = itemsById.get(String(sale.item));
+      const profit = sale.quantitySold * (sale.unitProfitAtSale ?? item?.unitProfit ?? 0);
+      profitByDay.set(sale.date, (profitByDay.get(sale.date) ?? 0) + profit);
+    }
+
+    const restocksByDay = new Map(restocks.map(({ _id, units }) => [_id, units]));
     const series = Array.from({ length: days }, (_, index) => {
       const day = addDays(movementStart, index);
       const date = dateKey(day);
@@ -118,12 +154,19 @@ exports.getSummary = async (req, res, next) => {
     const revenueChangePct = yesterdaySalesRevenue > 0
       ? Number((((todaySalesRevenue - yesterdaySalesRevenue) / yesterdaySalesRevenue) * 100).toFixed(1))
       : null;
+    const todayProfit = profitByDay.get(todayKey) ?? 0;
+    const yesterdayProfit = profitByDay.get(yesterdayKey) ?? 0;
+    const profitChangePct = yesterdayProfit !== 0
+      ? Number((((todayProfit - yesterdayProfit) / Math.abs(yesterdayProfit)) * 100).toFixed(1))
+      : null;
 
     res.json({
       kpis: {
         totalInventoryValue,
         todaySalesRevenue,
         revenueChangePct,
+        todayProfit,
+        profitChangePct,
         todaySalesUnits,
         salesChangePct: yesterdaySalesUnits ? (todaySalesUnits - yesterdaySalesUnits) / yesterdaySalesUnits * 100 : 0,
         reorderCount: counts.reorder,

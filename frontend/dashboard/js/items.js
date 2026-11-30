@@ -57,11 +57,15 @@ var Items = (function () {
       return { ok: false, error: 'Safety stock cannot be negative.' };
     }
 
-    /* ── 6. reorderQty, unitPrice, expiryDate (optional) ── */
+    /* ── 6. Optional reorder quantity, unit price, profit, and expiry date ── */
     var reorderQty = Number(formData.reorderQty) || 0;
     var unitPrice = Number(formData.unitPrice) || 0;
     if (unitPrice < 0) {
       return { ok: false, error: 'Unit price cannot be negative.' };
+    }
+    var unitProfit = Number(formData.unitProfit) || 0;
+    if (unitProfit < 0) {
+      return { ok: false, error: 'Profit per unit cannot be negative.' };
     }
     var expiryDate = formData.expiryDate ? formData.expiryDate : null;
 
@@ -75,6 +79,7 @@ var Items = (function () {
         safetyStock:  safetyStock,
         reorderQty:   reorderQty,
         unitPrice:    unitPrice,
+        unitProfit:   unitProfit,
         expiryDate:   expiryDate
       });
 

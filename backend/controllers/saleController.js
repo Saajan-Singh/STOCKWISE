@@ -52,6 +52,8 @@ exports.logSale = async (req, res) => {
       item: item._id,
       quantitySold: qty,
       unitPriceAtSale: item.unitPrice || 0,
+      costPriceAtSale: item.costPrice || 0,
+      unitProfitAtSale: item.unitProfit || 0,
       date
     });
 

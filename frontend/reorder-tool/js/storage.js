@@ -56,6 +56,7 @@ function normalizeItem(raw) {
     safetyStock: Number(raw.safetyStock) || 0,
     reorderQty: Number(raw.reorderQty) || 0,
     unitPrice: Number(raw.unitPrice) || 0,
+    unitProfit: Number(raw.unitProfit) || 0,
     expiryDate: raw.expiryDate || null,
     createdAt: raw.createdAt || new Date().toISOString()
   };
@@ -167,6 +168,7 @@ async function addItem(item) {
         safetyStock: Number(item.safetyStock) || 0,
         reorderQty: Number(item.reorderQty) || 0,
         unitPrice: Number(item.unitPrice) || 0,
+        unitProfit: Number(item.unitProfit) || 0,
         expiryDate: item.expiryDate || null
       })
     });

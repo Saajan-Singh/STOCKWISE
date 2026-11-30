@@ -33,7 +33,7 @@ exports.getItemById = async (req, res) => {
 // @route   POST /api/items
 // @access  Private
 exports.createItem = async (req, res) => {
-  const { name, sku, currentStock, leadTimeDays, safetyStock, reorderQty, unitPrice, expiryDate } = req.body;
+  const { name, sku, currentStock, leadTimeDays, safetyStock, reorderQty, unitPrice, costPrice, unitProfit, expiryDate } = req.body;
 
   try {
     if (!name || !sku) {
@@ -54,6 +54,8 @@ exports.createItem = async (req, res) => {
       safetyStock: Number(safetyStock) || 0,
       reorderQty: Number(reorderQty) || 0,
       unitPrice,
+      costPrice,
+      unitProfit,
       expiryDate
     });
 
@@ -73,7 +75,7 @@ exports.updateItem = async (req, res) => {
       return res.status(404).json({ message: 'Item not found' });
     }
 
-    const { name, sku, currentStock, leadTimeDays, safetyStock, reorderQty, unitPrice, expiryDate } = req.body;
+    const { name, sku, currentStock, leadTimeDays, safetyStock, reorderQty, unitPrice, costPrice, unitProfit, expiryDate } = req.body;
 
     if (sku && sku !== item.sku) {
       const existingSku = await Item.findOne({ user: req.user._id, sku });
@@ -89,6 +91,8 @@ exports.updateItem = async (req, res) => {
     if (safetyStock !== undefined) item.safetyStock = Number(safetyStock);
     if (reorderQty !== undefined) item.reorderQty = Number(reorderQty);
     if (unitPrice !== undefined) item.unitPrice = unitPrice;
+    if (costPrice !== undefined) item.costPrice = costPrice;
+    if (unitProfit !== undefined) item.unitProfit = unitProfit;
     if (expiryDate !== undefined) item.expiryDate = expiryDate;
 
     const updatedItem = await item.save();

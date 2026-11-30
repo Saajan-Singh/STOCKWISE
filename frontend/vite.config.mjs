@@ -68,7 +68,7 @@ export default defineConfig({
   build: {
     outDir: dist,
     cssCodeSplit: false,
-    rolldownOptions: {
+    rollupOptions: {
       input: join(frontend, 'src', 'main.jsx'),
       output: {
         entryFileNames: 'dashboard-center.js',
