@@ -3,19 +3,20 @@ import { Link } from 'react-router-dom';
 import { Icon } from './PanelControls.jsx';
 import styles from './dashboard.module.css';
 
-function ActionCard({ title, icon, tone, primary, children }) {
+function ActionCard({ title, icon, tone, primary, status, children }) {
   return (
     <article className={`${styles.panel} ${styles.dailyCard}`} data-tone={tone}>
       <div>
         <h2 className={styles.dailyLabel}><Icon name={icon} />{title}</h2>
         <p className={styles.dailyPrimary}>{primary}</p>
+        {status !== undefined && <p className={styles.orderPlaced} role="status">{status}</p>}
       </div>
       {children}
     </article>
   );
 }
 
-export default function DailyActionStrip({ actions, receipt, onReceive }) {
+export default function DailyActionStrip({ actions, receipt, onReceive, onOrder, orderMessage }) {
   const { orderToday, arrivingToday, expiringSoon } = actions ?? {};
   const submitting = receipt?.status === 'pending';
   const received = receipt?.status === 'success'
@@ -31,16 +32,18 @@ export default function DailyActionStrip({ actions, receipt, onReceive }) {
         icon="priority_high"
         tone="critical"
         primary={orderToday?.name ?? (actions ? 'All stock healthy' : '—')}
+        status={orderMessage}
       >
         {orderToday && (
-          <Link
+          <button
             className={`${styles.dailyControl} ${styles.dailyOrder}`}
-            to="/inventory"
-            state={{ orderDraft: { itemId: orderToday.itemId, quantity: orderToday.suggestedQty } }}
+            type="button"
+            onClick={() => onOrder(orderToday)}
+            aria-haspopup="dialog"
             aria-label={`Order ${orderToday.name}`}
           >
             Order <span aria-hidden="true">→</span>
-          </Link>
+          </button>
         )}
       </ActionCard>
       <ActionCard

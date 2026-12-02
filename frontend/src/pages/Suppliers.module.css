@@ -1,0 +1,86 @@
+.headerTools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.headerTools .search, .headerTools .addButton { height: 34px; }
+
+.headerTools .search {
+  width: clamp(140px, 18cqw, 200px);
+  min-width: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+
+.headerTools .addButton {
+  flex-shrink: 0;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--secondary-container);
+  color: var(--ink);
+}
+
+.headerTools .addButton:hover:not(:disabled) { background: #ffd3a3; }
+.headerTools .addButton:disabled { opacity: .55; cursor: default; }
+
+.table { min-width: 640px; }
+.table tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.table td > span { display: block; }
+.table td > span + span { margin-top: 4px; }
+.table .leadTime { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+
+.skuBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  list-style: none;
+}
+
+.skuBadges li {
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #f4f7fa;
+  color: var(--ink);
+}
+
+.actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.actions button { border-radius: 0; }
+.editor { width: min(480px, 92vw); }
+.contactFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.linkedField {
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 0 8px 5px;
+}
+
+.linkedField legend {
+  padding-inline: 5px;
+  font: 700 11px/1.3 var(--mono);
+  text-transform: uppercase;
+}
+
+.skuPicker { max-height: 164px; overflow: auto; padding: 3px 4px; }
+.skuPicker .skuOption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 7px 0;
+  font: 500 11px/1.35 var(--mono);
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.skuOption + .skuOption { border-top: 1px solid var(--line); }
+.skuOption small { display: block; margin-top: 2px; color: var(--muted); }
+.skuOption input { margin-top: 1px; accent-color: var(--ink); }
+
+@media (max-width: 460px) {
+  .contactFields { grid-template-columns: minmax(0, 1fr); }
+}

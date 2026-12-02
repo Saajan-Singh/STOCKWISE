@@ -80,7 +80,8 @@ var Items = (function () {
         reorderQty:   reorderQty,
         unitPrice:    unitPrice,
         unitProfit:   unitProfit,
-        expiryDate:   expiryDate
+        expiryDate:   expiryDate,
+        supplier:     formData.supplier || null
       });
 
       return { ok: true, item: item };

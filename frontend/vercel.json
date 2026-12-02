@@ -27,6 +27,10 @@
     {
       "source": "/reports",
       "destination": "/dashboard/"
+    },
+    {
+      "source": "/suppliers",
+      "destination": "/dashboard/"
     }
   ]
 }

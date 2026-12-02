@@ -22,7 +22,7 @@ function servePages(req, res, next) {
     res.end();
     return;
   }
-  if (/^\/(inventory|sales|reports)\/?$/.test(path)) {
+  if (/^\/(inventory|sales|reports|suppliers)\/?$/.test(path)) {
     req.url = '/dashboard/index.html' + (query ? '?' + query : '');
   }
   next();

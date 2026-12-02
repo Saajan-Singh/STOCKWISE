@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import OrderDialog from './components/OrderDialog.jsx';
 import DailyActionStrip from './components/dashboard/DailyActionStrip.jsx';
 import InventoryHealthCard from './components/dashboard/InventoryHealthCard.jsx';
 import KpiStrip from './components/dashboard/KpiStrip.jsx';
@@ -25,6 +26,8 @@ export function useDashboardSummary(enabled) {
 
 export default function Dashboard({ summary, error, loading, refresh, range, setRange }) {
   const [receipt, setReceipt] = useState(null);
+  const [orderItem, setOrderItem] = useState(null);
+  const [orderMessage, setOrderMessage] = useState('');
 
   useEffect(() => {
     if (receipt?.status !== 'success') return;
@@ -64,7 +67,24 @@ export default function Dashboard({ summary, error, loading, refresh, range, set
         </Suspense>
         <InventoryHealthCard health={summary?.inventoryHealth} />
       </div>
-      <DailyActionStrip actions={summary?.dailyActions} receipt={receipt} onReceive={markReceived} />
+      <DailyActionStrip
+        actions={summary?.dailyActions}
+        receipt={receipt}
+        onReceive={markReceived}
+        orderMessage={orderMessage}
+        onOrder={item => {
+          setOrderMessage('');
+          setOrderItem(item);
+        }}
+      />
+      {orderItem && (
+        <OrderDialog
+          item={orderItem}
+          quantity={orderItem.suggestedQty}
+          onClose={() => setOrderItem(null)}
+          onPlaced={() => setOrderMessage(`Order placed for ${orderItem.name}.`)}
+        />
+      )}
     </div>
   );
 }

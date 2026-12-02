@@ -10,7 +10,7 @@ const operations = [
 ];
 
 const system = [
-  { id: 'suppliers', label: 'Suppliers', icon: 'groups' },
+  { id: 'suppliers', label: 'Suppliers', icon: 'groups', to: '/suppliers' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 

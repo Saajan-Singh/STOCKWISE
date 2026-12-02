@@ -7,11 +7,14 @@ import Inventory from './Inventory.jsx';
 import Reports from './pages/Reports.jsx';
 import Sales from './pages/Sales.jsx';
 import Shipments from './pages/Shipments.jsx';
+import Suppliers from './pages/Suppliers.jsx';
+import AddItemSupplierField from './components/AddItemSupplierField.jsx';
 import Sidebar, { sidebarSections } from './components/Sidebar.jsx';
 import { PanelHeader } from './components/dashboard/PanelControls.jsx';
 import styles from './components/dashboard/dashboard.module.css';
 
 const sidebarMount = document.getElementById('stockwise-sidebar');
+const routedSections = new Set(['inventory', 'sales', 'reports', 'suppliers']);
 const hasSession = Boolean(localStorage.getItem('token'));
 const user = hasSession ? {
   name: localStorage.getItem('loggedInOwnerName'),
@@ -34,15 +37,14 @@ function SectionPage({ section }) {
 function App() {
   const [params] = useSearchParams();
   const section = sidebarSections.get(params.get('section'));
-  const isInventory = useMatch('/inventory');
-  const isSales = useMatch('/sales');
-  const isReports = useMatch('/reports');
+  const routePage = useMatch('/:page')?.params.page.toLowerCase();
+  const activePage = routedSections.has(routePage) ? routePage : (section?.id ?? 'dashboard');
   const dashboard = useDashboardSummary(hasSession);
 
   const sidebar = createPortal(
     <Sidebar
       storeName={sidebarMount.dataset.storeName}
-      activePage={isInventory ? 'inventory' : isSales ? 'sales' : isReports ? 'reports' : section?.id ?? 'dashboard'}
+      activePage={activePage}
       counts={dashboard.summary?.sidebarCounts}
       user={user}
     />,
@@ -53,15 +55,19 @@ function App() {
     <>
       {sidebar}
       {hasSession && (
-        <Routes>
-          <Route path="/inventory" element={<Inventory />} />
-          <Route path="/sales" element={<Sales />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route
-            path="*"
-            element={section ? <SectionPage section={section} /> : <Dashboard {...dashboard} />}
-          />
-        </Routes>
+        <>
+          <AddItemSupplierField />
+          <Routes>
+            <Route path="/inventory" element={<Inventory />} />
+            <Route path="/sales" element={<Sales />} />
+            <Route path="/reports" element={<Reports />} />
+            <Route path="/suppliers" element={<Suppliers />} />
+            <Route
+              path="*"
+              element={section ? <SectionPage section={section} /> : <Dashboard {...dashboard} />}
+            />
+          </Routes>
+        </>
       )}
     </>
   );

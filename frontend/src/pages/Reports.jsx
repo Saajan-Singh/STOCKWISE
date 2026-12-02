@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Icon, RequestError } from '../components/dashboard/PanelControls.jsx';
 import dashboardStyles from '../components/dashboard/dashboard.module.css';
 import { getItems, getSales, getShipments } from '../services/api.js';
+import { localDateKey, shiftLocalDate } from '../services/localDate.js';
 import useApiData, { dataUpdatedEvent } from '../services/useApiData.js';
-import { buildReport, downloadReportCsv, localDateKey, profitMargin, shiftLocalDate } from './reportData.js';
+import { buildReport, downloadReportCsv, profitMargin } from './reportData.js';
 import styles from './Reports.module.css';
 
 const presets = [

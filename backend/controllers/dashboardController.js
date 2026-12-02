@@ -1,6 +1,7 @@
 const Item = require('../models/Item');
 const Sale = require('../models/Sale');
 const Shipment = require('../models/Shipment');
+const Supplier = require('../models/Supplier');
 
 const rangeDays = new Map([['7d', 7], ['30d', 30]]);
 const demandDays = 30;
@@ -60,7 +61,7 @@ exports.getSummary = async (req, res, next) => {
 
   try {
     const [items, sales, recentSales, itemsWithSales, restocks, nextShipment, inTransitCount] = await Promise.all([
-      Item.find({ user }).select('name sku currentStock leadTimeDays safetyStock reorderQty unitPrice unitProfit expiryDate').lean(),
+      Item.find({ user }).select('name sku currentStock leadTimeDays safetyStock reorderQty unitPrice unitProfit expiryDate supplier').lean(),
       Sale.aggregate([
         { $match: { user, date: { $gte: dateKey(addDays(today, 1 - demandDays)), $lte: todayKey } } },
         { $group: {
@@ -139,6 +140,9 @@ exports.getSummary = async (req, res, next) => {
     }
     orderCandidates.sort((a, b) => (a.daysLeft - b.daysLeft) || a.item.name.localeCompare(b.item.name));
     const urgent = orderCandidates[0];
+    if (urgent?.item.supplier) {
+      await Item.populate(urgent.item, { path: 'supplier', model: Supplier, select: 'name leadTimeDays phone email', match: { user } });
+    }
     const criticalItems = orderCandidates.filter(item => item.status === 'critical').slice(0, 3).map(({ item }) => item.name);
 
     const expiryEnd = addDays(today, 8);
@@ -179,6 +183,9 @@ exports.getSummary = async (req, res, next) => {
         orderToday: urgent ? {
           itemId: urgent.item._id,
           name: urgent.item.name,
+          sku: urgent.item.sku,
+          leadTimeDays: urgent.item.leadTimeDays,
+          supplier: urgent.item.supplier ?? null,
           daysLeft: Number.isFinite(urgent.daysLeft) ? urgent.daysLeft : null,
           suggestedQty: urgent.item.reorderQty || Math.ceil(urgent.rop)
         } : null,

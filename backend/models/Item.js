@@ -17,6 +17,11 @@ const itemSchema = new mongoose.Schema(
       required: [true, 'Please provide a SKU'],
       trim: true
     },
+    supplier: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Supplier',
+      default: null
+    },
     currentStock: {
       type: Number,
       required: [true, 'Please provide starting stock'],
@@ -62,6 +67,7 @@ const itemSchema = new mongoose.Schema(
 
 // Compound index to ensure uniqueness of SKU per user
 itemSchema.index({ user: 1, sku: 1 }, { unique: true });
+itemSchema.index({ user: 1, supplier: 1 });
 
 const Item = mongoose.model('Item', itemSchema);
 

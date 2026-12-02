@@ -61,12 +61,14 @@ const itemRoutes = require('./routes/itemRoutes');
 const saleRoutes = require('./routes/saleRoutes');
 const shipmentRoutes = require('./routes/shipmentRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const supplierRoutes = require('./routes/supplierRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/items', itemRoutes);
 app.use('/api/sales', saleRoutes);
 app.use('/api/shipments', shipmentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/suppliers', supplierRoutes);
 
 // Error Handling Middleware (must be registered last)
 const errorHandler = require('./middleware/errorHandler');

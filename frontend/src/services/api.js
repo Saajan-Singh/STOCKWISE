@@ -60,3 +60,7 @@ export const getItems = options => request('/api/items', options);
 export const deleteItem = itemId => request(`/api/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' });
 export const getShipments = options => request('/api/shipments', options);
 export const getSales = options => request('/api/sales', options);
+export const getSuppliers = options => request('/api/suppliers', options);
+export const createSupplier = body => request('/api/suppliers', { method: 'POST', body });
+export const updateSupplier = (id, body) => request(`/api/suppliers/${encodeURIComponent(id)}`, { method: 'PUT', body });
+export const deleteSupplier = id => request(`/api/suppliers/${encodeURIComponent(id)}`, { method: 'DELETE' });

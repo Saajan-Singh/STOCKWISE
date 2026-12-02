@@ -169,7 +169,8 @@ async function addItem(item) {
         reorderQty: Number(item.reorderQty) || 0,
         unitPrice: Number(item.unitPrice) || 0,
         unitProfit: Number(item.unitProfit) || 0,
-        expiryDate: item.expiryDate || null
+        expiryDate: item.expiryDate || null,
+        supplier: item.supplier || null
       })
     });
 
