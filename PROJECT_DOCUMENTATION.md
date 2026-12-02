@@ -2,160 +2,143 @@
 
 ## 1. Project Overview
 
-StockWise helps small businesses decide when to reorder inventory. An operator records each item's stock, supplier lead time, and safety stock, then logs sales as they happen. The dashboard uses recent sales to estimate daily demand, calculate a reorder point, and show which items need attention. The goal is to prevent stockouts and reduce the cash tied up in slow-moving inventory.
+StockWise helps small businesses decide when to reorder inventory. An operator records each item's stock, supplier lead time, and safety stock, then logs sales as they happen. StockWise uses recent sales to estimate daily demand, calculate a reorder point, and show which items need attention. The goal is to prevent stockouts and reduce the cash tied up in slow-moving inventory.
 
-The current application includes a public landing page, account registration and login, and an inventory dashboard. Express handles account and inventory requests, MongoDB stores account, item, and sale records, and the browser calculates stock status. The README captures the earlier browser-only phase and its proposed roadmap. This document uses the current source for implementation and setup details. [README](README.md) · [API entry point](backend/server.js) · [Forecast module](frontend/dashboard/js/forecast.js)
+As of December 3, 2026, the application has account registration and login, an API-backed dashboard, dedicated Inventory and Sales views, and a Shipments view. An operator can add an item, log a sale, create a shipment from Inventory, and mark it received to increase stock. Express handles these operations and MongoDB persists the records. [Frontend entry point](frontend/src/main.jsx) · [API entry point](backend/server.js)
 
 ## 2. Tech Stack & Dependencies
 
 | Area | Technology | Use in the project |
 | --- | --- | --- |
-| Frontend | HTML5, CSS, vanilla JavaScript | Four static pages with page-specific styles, CSS custom properties, responsive layouts, and classic scripts. Browser DOM APIs handle forms and rendering. Fetch sends JSON API requests, Web Storage holds session and cached data, and Intersection Observer animates the sample stock bars. There is no frontend build step. |
-| Frontend | Google Fonts and Material Symbols Outlined | Inter for body text, Space Grotesk for headings, JetBrains Mono for data, and Material Symbols for icons. The pages fetch the fonts and icons externally. |
-| Frontend prototypes | Tailwind CSS CDN with Forms and Container Queries plugins | Styles the six standalone HTML mockups in `BEE Project/`. The application pages use their own CSS files. |
-| Backend | Node.js, CommonJS, Express `^4.21.2` | API server, JSON request parsing, route composition, and middleware. |
-| Backend | cors `^2.8.5`, dotenv `^16.4.7` | Cross-origin browser requests and loading the API's environment variables. |
-| Backend | bcryptjs `^2.4.3`, jsonwebtoken `^9.0.2` | Password hashing and comparison, and signing and verifying JWTs. |
-| Database | MongoDB, Mongoose `^8.9.2` | Persistent documents, schema validation, references, indexes, and queries. The connection code accepts a MongoDB URI and includes an Atlas SRV DNS workaround. |
-| AI / integrations | StockWise HTTP API, Google Fonts | The browser calls the project's own API and loads the font/icon stylesheets. Forecasting is arithmetic in JavaScript. Google login appears in the UI as a placeholder. |
-| DevOps / tools | npm, nodemon `^3.1.9` | npm installs backend dependencies and runs scripts. nodemon restarts the API during development. |
-| DevOps / tools | Vercel, Render | Vercel configuration describes static page routing. The browser configuration targets a public Render API URL. |
-| DevOps / tools | Python 3, Node built-ins, browser DevTools | Python's `http.server` can serve the static frontend locally. The standalone logic script uses Node's `fs`, `path`, and `vm`. The browser storage test reports to the DevTools console. |
+| Frontend | React, React Router, Recharts | Renders the dashboard, sidebar, Inventory, Sales, and Shipments. Recharts plots stock movement. |
+| Frontend | HTML, CSS, vanilla JavaScript | Serves the landing, login, and signup pages. The dashboard shell and its shared Add Item and Log Sale forms also use plain HTML and JavaScript. |
+| Frontend build | Vite, npm | Runs the local frontend, bundles the React app, and copies the static pages and assets into the deployment output. |
+| Backend | Node.js, CommonJS, Express, cors, dotenv, nodemon | Serves the JSON API, handles cross-origin requests, loads configuration, and supports development reloads. |
+| Authentication | bcryptjs, jsonwebtoken | Hashes passwords and issues and verifies JWTs. |
+| Database | MongoDB, Mongoose | Stores users, items, sales, and shipments with schema validation, references, and indexes. |
+| Deployment | Vercel and Render | The checked-in Vercel configuration builds and serves the frontend. The browser defaults to the configured Render API hostname. |
 
-[Root package](package.json) · [Backend package](backend/package.json) · [DB connector](backend/config/db.js) · [API URL](frontend/reorder-tool/js/config.js) · [Landing HTML](frontend/landing-page/index.html) · [Prototype HTML](BEE%20Project/landing%20page/code.html) · [Logic script](frontend/reorder-tool/tests/test-logic.js)
+[Root package](package.json) · [Frontend package](frontend/package.json) · [Backend package](backend/package.json) · [Vite configuration](frontend/vite.config.mjs)
 
 ## 3. Project Structure
 
 ```text
 .
-├── README.md                         Earlier phase description and roadmap
-├── PROJECT_DOCUMENTATION.md         Current implementation and setup reference
-├── index.html                        Redirects to frontend/landing-page/ on a plain file server
-├── package.json                      Root start/dev wrappers for the backend package
-├── vercel.json                       Repository-root static route rewrites
-├── .gitignore                        Ignores dependencies, local env files, and editor/log noise
+├── PROJECT_DOCUMENTATION.md
+├── README.md                       Earlier project overview and roadmap
+├── index.html                      Repository-root redirect to frontend/landing-page/
+├── package.json                    API, frontend, and build script entry points
+├── vercel.json                     Repository-root frontend build and routing
 ├── backend/
-│   ├── .env.example                  Backend environment variable template
-│   ├── package.json                  Backend dependencies and run scripts
-│   ├── server.js                     API setup, CORS, health route, routing, and listener
-│   ├── config/db.js                  MongoDB connection and SRV DNS handling
-│   ├── routes/                       authRoutes.js, itemRoutes.js, saleRoutes.js
-│   ├── controllers/                  Account, inventory, and sale request handlers
-│   ├── middleware/
-│   │   ├── auth.js                   Bearer-token verification and user lookup
-│   │   └── errorHandler.js           Last-registered Express error formatter
-│   └── models/                       User.js, Item.js, Sale.js
+│   ├── .env.example                API configuration template
+│   ├── server.js                   Express setup, route mounts, and HTTP listener
+│   ├── config/db.js                MongoDB connection
+│   ├── routes/                     Auth, items, sales, shipments, and dashboard
+│   ├── controllers/                Request handlers and dashboard aggregation
+│   ├── middleware/                 JWT authentication and error formatting
+│   └── models/                     User, Item, Sale, and Shipment
 ├── frontend/
-│   ├── landing-page/                 Public marketing page, CSS, and interactions
-│   ├── login/                        Email/password form, CSS, and API integration
-│   ├── signup/                       Registration form, CSS, and API integration
-│   ├── dashboard/
-│   │   ├── index.html               Inventory view and item/sale forms
-│   │   ├── css/dashboard.css        Layout, state, gauges, and dialog styling
-│   │   └── js/
-│   │       ├── dashboard.js         Session checks, rendering, and event handlers
-│   │       ├── forecast.js          Demand, reorder point, and stock status functions
-│   │       ├── items.js             Item-form validation and create call
-│   │       └── sales.js             Sale-form validation and log call
-│   ├── reorder-tool/
-│   │   ├── js/config.js             Shared browser API base URL
-│   │   ├── js/storage.js            API calls, record normalization, and local cache
-│   │   └── tests/
-│   │       ├── test-runner.html     Browser console test harness
-│   │       ├── storage.test.js      Standalone storage assertions
-│   │       └── test-logic.js        Node VM exercise for inventory, sales, and forecast
-│   ├── assets/                       Logo SVG and PNG variants
-│   ├── color_extractor.html           Standalone canvas pixel-to-hex utility
-│   └── vercel.json                   Frontend-root redirect to /landing-page/
-└── BEE Project/
-    ├── landing page/                 Landing-page mockup
-    ├── login page/                   Login mockup
-    ├── signup page/                  Signup mockup
-    ├── main page/                    Dashboard mockup
-    ├── new item/                     Add Item modal mockup
-    └── log sale/                     Log Sale modal mockup
+│   ├── .env.example                API URL override template
+│   ├── vite.config.mjs             Frontend build and local routing
+│   ├── vercel.json                 Configuration for deploying with frontend as the root
+│   ├── landing-page/, login/, signup/
+│   ├── dashboard/                  Shared HTML shell, global styles, and form scripts
+│   ├── src/
+│   │   ├── main.jsx                React mounting and browser routes
+│   │   ├── Dashboard.jsx           Overview panels and daily actions
+│   │   ├── Inventory.jsx           Stock status, orders, and item removal
+│   │   ├── pages/                 Sales.jsx and Shipments.jsx
+│   │   ├── components/            Sidebar and reusable dashboard components
+│   │   └── services/              Authenticated requests and data refresh hooks
+│   ├── reorder-tool/               Shared API config, browser cache, and older test scripts
+│   ├── assets/                     StockWise logo variants
+│   └── color_extractor.html         Standalone canvas color utility
+└── BEE Project/                    Six design mockups with HTML, specifications, and screenshots
 ```
 
-Each mockup folder contains `code.html`, a copy of the Warehouse Logistics `DESIGN.md`, and a `screen.png` reference. The empty workspace file `test.md` has no application role. [Design specification](BEE%20Project/landing%20page/DESIGN.md)
+[BEE design specification](BEE%20Project/landing%20page/DESIGN.md) · [Frontend entry point](frontend/src/main.jsx)
 
 ## 4. Architecture & Workflow
 
 ```mermaid
 flowchart LR
-    Pages["Static StockWise pages"] -->|"JSON requests"| API["Express API"]
-    API -->|"Mongoose queries and writes"| DB[("MongoDB")]
-    API -->|"JWT, items, and sales"| Pages
-    Pages <-->|"Session and cached records"| Cache["Browser localStorage"]
-    Cache -->|"Items and sales grouped by item"| Forecast["Browser forecast"]
-    Forecast -->|"Average demand, reorder point, status"| Pages
+    Static["Landing, login, and signup pages"] -->|"Signup and login"| API["Express API"]
+    Static -->|"JWT and display labels"| Cache["Browser localStorage"]
+    Cache -->|"Session and cached item picker"| Shell["Dashboard shell and shared forms"]
+    Cache -->|"JWT"| React["React dashboard, Inventory, Sales, and Shipments"]
+    Shell -->|"Add items and log sales"| API
+    Shell -->|"Notify views after a successful write"| React
+    React <-->|"Dashboard data, items, sales, and shipments"| API
+    API <-->|"Mongoose queries and writes"| DB[("MongoDB")]
 ```
 
-1. **Account session.** Signup and login call the public auth API. Express creates or verifies the account and returns a 30-day JWT containing the user ID. The browser stores the token and display labels in `localStorage`, then redirects to `/dashboard/`. Each protected request sends `Authorization: Bearer <token>`. The middleware verifies the token, fetches the user without their password, and attaches the user to the request. Inventory and sales queries use that user's ID.
-2. **Initial dashboard load.** A token or both legacy display labels let the dashboard display its content. It renders the local cache immediately. With a token it then fetches items and sales in parallel, replaces each cached array as its request completes, and renders again when both finish. An initial sync returning HTTP 401 clears the token and redirects to login. Other sync errors are logged to the console. Normal logout clears the token, both display labels, and both cached arrays before returning to login.
-3. **Inventory changes.** `Items.createItem()` validates the Add Item form and passes it to `Storage.addItem()`. With a token, the helper posts to the API and puts the returned item into the cache. The dashboard renders again after the write succeeds.
-4. **Sales and forecasts.** `Sales.logSale()` validates the sale and passes it to `Storage.addSale()`. Express checks item ownership, decreases its stock with a floor of zero, then records the sale. The browser updates the sales cache and uses `remainingStock` to update the item's cached stock. The dashboard recomputes demand and stock status from the cached history.
-5. **Browser storage compatibility.** Without a token, the item and sale helpers can write to browser arrays and generate local IDs. This is the tokenless branch. Authenticated write failures surface in the forms, and the code has no queue or reconciliation for local records.
+1. **Account session.** Signup and login return a JWT that expires after 30 days. The browser stores the token and account display labels, then opens `/dashboard/`. The API verifies each bearer token, loads the user, and scopes protected data to that user. The dashboard shell shows a sign-in prompt when the token is absent. Logout clears the token, labels, and browser caches. A 401 from the React API client also clears those keys and sends the browser to login.
+2. **Read data.** The overview loads an API summary. Inventory loads items and sales to calculate stock status for each item. Sales and Shipments load their own lists. The shared Log Sale form uses an item cache that the shell refreshes at startup.
+3. **Write and refresh.** The shared forms validate and submit items and sales through `storage.js`. React handles item removal, shipment creation, and shipment status changes. After a successful write, the app emits a browser event to refresh the active views and sidebar counts.
+4. **Stock changes.** Logging a sale decrements stock only when enough units are available. An inventory order creates an in-transit shipment. Receiving that shipment increases stock and records the receipt in one database transaction.
 
-[Auth controller](backend/controllers/authController.js) · [Auth middleware](backend/middleware/auth.js) · [Dashboard](frontend/dashboard/js/dashboard.js) · [Browser storage](frontend/reorder-tool/js/storage.js) · [Sale controller](backend/controllers/saleController.js)
+[Auth controller](backend/controllers/authController.js) · [Auth middleware](backend/middleware/auth.js) · [Dashboard shell](frontend/dashboard/js/dashboard.js) · [Frontend API client](frontend/src/services/api.js) · [Refresh hook](frontend/src/services/useApiData.js)
 
 ## 5. What Has Been Built Till Now
 
-### Landing, registration, and login
-
 | Page | Implemented behavior |
 | --- | --- |
-| Landing | Static inventory preview, feature and workflow sections, testimonial, Free and Pro cards, and FAQ. JavaScript handles responsive navigation, smooth section scrolling, active links, FAQ tabs, and inventory preview animations. Both plan buttons and the signup calls to action lead to the same signup form. |
-| Signup | Collects full name, work email, business name, role, and password. The form checks required fields, name length, email shape, and an eight-character password minimum. It has a password meter and visibility toggle, field feedback, a business-name tooltip, and success/error toasts. It posts name, email, and password to the API, saves the business label locally, and links an existing-email user to login with the email prefilled. |
-| Login | Validates work email and password, supports password visibility and email prefilling, displays request state and errors, and posts credentials to the API. On success it saves the token and owner name and uses a local warehouse label if one is absent. |
+| Landing, login, and signup | The public landing page includes a sample stock preview, pricing cards, and FAQ. The signup form validates its fields and submits the owner's name, email, and password. Login submits email and password and opens the dashboard on success. |
+| Dashboard · `/dashboard/` | Shows today's revenue, profit, and units sold, plus the number of reorder and critical items. The stock movement chart has 7-day and 30-day views. The overview also shows inventory health and daily actions for the most urgent reorder, the next upcoming shipment, and items expiring within a week. |
+| Inventory · `/inventory` | Lists stock, demand, reorder point, days of stock, and status. Supports search by item name or SKU, status filters, ordering stock, and removing an item with confirmation. Removal also deletes its sales and shipment records. |
+| Sales · `/sales` | Shows sale date, recorded time, item name, SKU, units sold, revenue, and profit. Search filters the rows by item name or SKU. The header totals cover all loaded sales. |
+| Shipments · `/dashboard/?section=shipments` | Shows shipment code, expected date, item, quantity, supplier, and receipt status. In-transit shipments can be marked Received or Not received. Only the Received action adds stock. |
 
-[Landing](frontend/landing-page/js/landing.js) · [Signup](frontend/signup/js/signup.js) · [Login](frontend/login/js/login.js)
+[Landing page](frontend/landing-page/index.html) · [Signup script](frontend/signup/js/signup.js) · [Login script](frontend/login/js/login.js) · [Dashboard](frontend/src/Dashboard.jsx) · [Inventory](frontend/src/Inventory.jsx) · [Sales](frontend/src/pages/Sales.jsx) · [Shipments](frontend/src/pages/Shipments.jsx)
 
-### Inventory dashboard and forms
+### Inventory and sale entry
 
-- The dashboard shows the operator and business labels, a no-session panel, and a logout link. Its stat tiles count all items, items classified as Reorder, and items classified as Critical. The inventory table shows name, SKU, stock, average demand, reorder point, a stock-position gauge, and a status badge. An empty-state button opens the Add Item form.
-- **Add Item** accepts item name, SKU, starting stock, lead time, safety stock, and optional reorder quantity. The client checks the required text and numeric fields. The backend applies owner-scoped SKU uniqueness and numeric minimums.
-- **Log Sale** loads the item's name and SKU into a selector and defaults the date to today in the browser's timezone. The client checks item selection, positive quantity, date shape, and whether the date is in the future. Both forms display request errors and support dismissal by the close button, backdrop click, or Escape.
-- The API also supports reading individual items, updating items, and deleting items with their sales. Sales retrieval supplies history for the forecast. The current dashboard exposes adding items and logging sales as its write actions.
+- **Add Item** accepts name, SKU, starting stock, lead time, safety stock, and optional reorder quantity, unit price, profit per unit, and expiry date. SKUs are unique within an account.
+- **Log Sale** accepts an item, quantity, and sale date, which defaults to the browser's current date. Successful sales record the item's unit price and profit per unit at the time of entry. For older sales without those values, the dashboard and Sales view use the item's current values when available.
+- **Order** on an Inventory row opens a quantity and expected delivery date form. The quantity defaults to the item's configured reorder quantity or 25. The date defaults to today plus lead time. Confirming creates a shipment in MongoDB. **Order today** on the dashboard opens a separate draft in Inventory. Saving that draft stores it in the page's React state for the visit.
 
-[Dashboard markup](frontend/dashboard/index.html) · [Rendering and forms](frontend/dashboard/js/dashboard.js) · [Items](frontend/dashboard/js/items.js) · [Sales](frontend/dashboard/js/sales.js)
+[Shared form markup](frontend/dashboard/index.html) · [Sale controller](backend/controllers/saleController.js) · [Sales display](frontend/src/pages/Sales.jsx) · [Inventory order and draft handling](frontend/src/Inventory.jsx)
 
 ### Demand forecasting
 
-| Step | Rule |
+The dashboard summary and Inventory calculate stock status using the trailing 30 calendar days, including today. The 7-day and 30-day chart toggle controls the displayed stock movement period. [Dashboard calculations](backend/controllers/dashboardController.js) · [Inventory calculations](frontend/src/Inventory.jsx)
+
+| Step | Current rule |
 | --- | --- |
-| Minimum history | Fewer than three total sale records for an item yields **Insufficient Data**, with dashes for demand, reorder point, and gauge. Multiple records on the same day count separately. |
-| Moving average | Sum quantity sold from the start of the date 13 days ago through today, using browser-local calendar dates, and divide by 14. Days with zero sales remain in the denominator. |
-| Reorder point (ROP) | `average daily demand × lead time in days + safety stock`. Safety stock comes from the item. |
-| Stock status | **Critical** when stock is at or below half the ROP. **Reorder** when stock is above half the ROP and at or below the ROP. **Healthy** when stock is above the ROP. |
-| Display | Average demand is shown to one decimal place and ROP is rounded for display. Status uses the unrounded ROP. The gauge scales to the item using the maximum of current stock, twice the ROP, three times safety stock, and 1. |
+| Average daily demand | Units sold during the 30-day window divided by 30. Days with zero sales count in the denominator. |
+| Reorder point (ROP) | `average daily demand × supplier lead time in days + safety stock`. Inventory rounds the displayed ROP up. |
+| Days of stock | `current stock ÷ average daily demand` when demand is positive. Inventory omits an unbounded estimate when there is stock and zero demand. |
+| No Data | No sales recorded through today and zero stock, or both demand and ROP are zero. This check runs first. |
+| Critical | Stock is zero, stock is at or below a positive safety-stock threshold, or two days of stock or less remain. |
+| Reorder / Healthy | A remaining item is Reorder if stock is at or below ROP, and Healthy otherwise. |
+| Dashboard order suggestion | Selects the Critical or Reorder item with the fewest days of stock. Suggested quantity uses the configured reorder quantity or the ROP rounded up. |
 
-For example, 28 units sold in the 14-day window across at least three records gives an average of 2 units/day. With seven days of lead time and five units of safety stock, the ROP is 19. Stock of 9 is Critical, 19 is Reorder, and 20 is Healthy. `reorderQty` is stored separately and does not participate in this calculation. [Forecast functions](frontend/dashboard/js/forecast.js) · [Dashboard calculations and display](frontend/dashboard/js/dashboard.js)
+With 60 units sold over 30 days, seven days of lead time, and five units of safety stock, demand is 2 units/day and the reorder point is 19. Stock of 5 is Critical, 19 is Reorder, and 20 is Healthy.
 
-### Supporting tools and design references
-
-- `BEE Project/` contains the six Reorder Tracker HTML mockups and their design references. The Warehouse Logistics specification defines the navy/paper/amber palette, status colors, sharp borders, layout grid, and typography. The mockup login and signup pages include password visibility toggles. The signup mockup also contains an unused team-size helper. [Design specification](BEE%20Project/landing%20page/DESIGN.md) · [Signup mockup](BEE%20Project/signup%20page/code.html)
-- The application pages reference `logo-icon.png`. The assets folder also contains `logo.png` and an SVG wordmark. `color_extractor.html` uses canvas to display the RGB hex value of pixel `(10, 10)` in an image. Its source points to a developer-local file outside the repository. [SVG wordmark](frontend/assets/logo.svg) · [Color extractor](frontend/color_extractor.html)
-- The standalone Node script is intended to exercise item creation, sale logging, and forecast calculations with mocked browser storage. The HTML test runner loads `storage.js` and runs console assertions for item, sale, and compatibility-user helpers. Both test paths have current issues described in section 9. [Node logic script](frontend/reorder-tool/tests/test-logic.js) · [Browser runner](frontend/reorder-tool/tests/test-runner.html) · [Storage tests](frontend/reorder-tool/tests/storage.test.js)
+The stock movement chart groups sale units by sale date. Its restock series counts in-transit shipments on their creation date and received shipments on their receipt date. The dashboard card labeled “Arriving today” selects the earliest in-transit shipment expected today or later. [Summary controller](backend/controllers/dashboardController.js) · [Daily actions](frontend/src/components/dashboard/DailyActionStrip.jsx)
 
 ## 6. API Endpoints / Routes
 
-Express parses JSON. Protected routes expect `Authorization: Bearer <JWT>` and return 401 when the token is missing or rejected, or the token's user no longer exists. Items and sales are scoped to the authenticated user.
+Express accepts JSON. Protected routes expect `Authorization: Bearer <JWT>` and return 401 when the session fails verification.
 
 | Method | Path | Auth | Request and response |
 | --- | --- | --- | --- |
-| GET | `/` | Public | Returns a plain-text API status message mentioning Render. |
-| GET | `/api/health` | Public | Returns HTTP 200 and `{"status":"ok"}`. The handler checks only HTTP availability. |
-| POST | `/api/auth/register` | Public | JSON `name`, `email`, `password`. Creates an account and returns HTTP 201 with `_id`, `name`, `email`, `token`. An existing email returns 400. |
-| POST | `/api/auth/login` | Public | JSON `email`, `password`. Returns HTTP 200 with the same account/session fields. Invalid credentials return 401. |
-| GET | `/api/items` | Bearer | Lists the caller's items in descending creation order. |
-| POST | `/api/items` | Bearer | JSON `name`, `sku`, `currentStock`, `leadTimeDays`, `safetyStock`, `reorderQty`. The controller requires `name` and `sku` and defaults omitted numeric fields to zero. Returns the created item with HTTP 201. |
-| GET | `/api/items/:id` | Bearer | Returns one owned item, or 404 for a valid ID with no owned match. |
-| PUT | `/api/items/:id` | Bearer | Applies supplied item fields and returns the saved item. A duplicate SKU found by the controller returns 400. |
-| DELETE | `/api/items/:id` | Bearer | Deletes an owned item, then deletes that user's sales for it. Returns a confirmation message or 404 when there is no owned match. |
-| GET | `/api/sales` | Bearer | Lists the caller's sales by descending sale date, then descending creation time. Populates the item reference with its name, SKU, and current stock. |
-| POST | `/api/sales` | Bearer | JSON `itemId` or `item`, `quantitySold` or `quantity`, and `date` in `YYYY-MM-DD` format. Decrements an owned item's stock and returns HTTP 201 with `sale` and `remainingStock`. |
+| GET | `/` and `/api/health` | Public | Root returns a plain-text API status. Health returns `{"status":"ok"}` when the HTTP listener responds. |
+| POST | `/api/auth/register` | Public | Accepts `name`, `email`, and `password`. Returns HTTP 201 with `_id`, `name`, `email`, and `token`. |
+| POST | `/api/auth/login` | Public | Accepts `email` and `password`. Returns the same account and token fields. |
+| GET | `/api/items` and `/api/items/:id` | Bearer | Lists owned items newest first or retrieves one owned item. |
+| POST | `/api/items` | Bearer | Creates an item from `name`, `sku`, stock and lead-time fields, reorder quantity, price, profit, and optional expiry. See the field names in section 7. Returns HTTP 201. |
+| PUT | `/api/items/:id` | Bearer | Applies supplied fields and returns the saved item. A supplied `currentStock` sets its absolute stock level. |
+| DELETE | `/api/items/:id` | Bearer | Deletes the item and its associated sales and shipments. Returns `{ message, deletedId }`. |
+| GET | `/api/sales` | Bearer | Lists sales by sale date, then creation time, in descending order. Includes the associated item's name, SKU, and current stock when available. |
+| POST | `/api/sales` | Bearer | Accepts `itemId` or `item`, `quantitySold` or `quantity`, and `date`. Rejects insufficient stock and returns HTTP 201 with `{ sale, remainingStock }` on success. |
+| GET | `/api/shipments` | Bearer | Lists shipments newest first with the associated item's name, SKU, and current stock when available. |
+| POST | `/api/shipments` | Bearer | Accepts `itemId` or `item`, `quantity`, `expectedDate`, and optional `supplierName` and `shipmentCode`. Returns a new in-transit shipment with HTTP 201. |
+| PATCH | `/api/shipments/:id/receive` | Bearer | Marks an in-transit shipment received and increments item stock in one transaction. Returns `{ shipment, updatedItem }`. |
+| PATCH | `/api/shipments/:id/not-received` | Bearer | Marks an in-transit shipment not received. Stock stays at its current level. Returns `{ shipment }`. |
+| GET | `/api/dashboard/summary` | Bearer | Accepts `range=7d` (default) or `range=30d`, with optional `today` in `YYYY-MM-DD` format and `timeZone`. Returns `kpis`, `stockMovement`, `inventoryHealth`, `dailyActions`, and `sidebarCounts`. |
 
-Controllers return their own JSON errors, including `message` and, in many 500 responses, `error`. The final Express error middleware formats errors that reach it, defaults an unchanged 200 status to 500, and sets its `stack` field to `null` under `NODE_ENV=production`. [Route mounts](backend/server.js) · [Auth routes](backend/routes/authRoutes.js) · [Item routes](backend/routes/itemRoutes.js) · [Sale routes](backend/routes/saleRoutes.js) · [Error middleware](backend/middleware/errorHandler.js)
+[Route mounts](backend/server.js) · [Auth routes](backend/routes/authRoutes.js) · [Item routes](backend/routes/itemRoutes.js) · [Sale routes](backend/routes/saleRoutes.js) · [Shipment routes](backend/routes/shipmentRoutes.js) · [Dashboard routes](backend/routes/dashboardRoutes.js)
 
 ## 7. Database Models / Schemas
 
@@ -163,89 +146,80 @@ Mongoose adds an ObjectId `_id` and `createdAt`/`updatedAt` timestamps to each m
 
 | Model / collection | Fields and constraints | Relationships and indexes |
 | --- | --- | --- |
-| `User` / `users` | `name`, `email`, `password` are required strings. Email is trimmed and lowercased. A pre-save hook hashes a new or changed password with bcrypt using 10 salt rounds. `matchPassword()` compares a candidate with the hash. | Unique email. Items and sales each reference the owning user. |
-| `Item` / `items` | Required `user`, `name`, and `sku`. Name and SKU are trimmed. `currentStock`, `leadTimeDays`, and `safetyStock` are required numbers with minimum 0 and default 0. `reorderQty` is optional, with minimum and default 0. | `user` references `User`. Unique compound index on `{ user: 1, sku: 1 }`. |
-| `Sale` / `sales` | Required `user`, `item`, `quantitySold`, and `date`. Quantity is a number with minimum 1. Date is a string validated for the `YYYY-MM-DD` shape. | `user` references `User`. `item` references `Item`. Compound index on `{ user: 1, date: -1 }`. |
+| `User` / `users` | Required `name`, `email`, and `password`. Email is trimmed and lowercased. New or changed passwords are hashed with bcrypt. | Unique email. |
+| `Item` / `items` | Required `user`, `name`, and `sku`. `currentStock`, `leadTimeDays`, `safetyStock`, `reorderQty`, `unitPrice`, and `unitProfit` are nonnegative numbers with defaults of zero. `expiryDate` defaults to null. | References the owner. Unique compound index on `user` and `sku`. |
+| `Sale` / `sales` | Required `user`, `item`, `quantitySold` of at least 1, and `date` in `YYYY-MM-DD` string format. `unitPriceAtSale` and `unitProfitAtSale` are optional snapshots and default to null. | References the owner and item. Indexed by owner and descending sale date. |
+| `Shipment` / `shipments` | Required `user`, `item`, finite `quantity` of at least 1, and a valid `expectedDate` in `YYYY-MM-DD` format. Defaults include a generated `SHP-` code, supplier name `Direct Supplier`, status `in_transit`, and `receivedAt: null`. Other statuses are `received` and `not_received`. | References the owner and item. Indexed by owner, status, and expected date. |
 
-Each sale belongs to one user and one item. An item can have many sales. The item controller explicitly removes the associated sales during item deletion. [User model](backend/models/User.js) · [Item model](backend/models/Item.js) · [Sale model](backend/models/Sale.js) · [Item controller](backend/controllers/itemController.js)
+[User model](backend/models/User.js) · [Item model](backend/models/Item.js) · [Sale model](backend/models/Sale.js) · [Shipment model](backend/models/Shipment.js)
 
 ### Browser storage
 
-| Key | Data and use |
-| --- | --- |
-| `token` | JWT used for authenticated API requests. |
-| `loggedInOwnerName`, `loggedInBusinessName` | Dashboard display labels and legacy session indicators. |
-| `inventory_items` | Item array with IDs, name, SKU, quantities, lead time, safety stock, and creation time. |
-| `sales_log` | Sale array with IDs, item IDs or references, quantity, and sale date. |
-| `registered_users` | Retained compatibility helpers for browser-only account records. Current signup and login call Express directly. |
-
-The browser cache is scoped to the web origin and uses the same keys for all sessions on that origin. The storage module normalizes MongoDB `_id` and legacy `id` fields, resolves populated item references to an item ID, and treats unreadable or non-array cache entries as empty arrays. [Browser storage](frontend/reorder-tool/js/storage.js)
+The browser stores `token` and the display labels `loggedInOwnerName`, `loggedInEmail`, and `loggedInBusinessName`. The shared storage helper maintains `inventory_items` and `sales_log` caches for the older form code. The current React views read account data from the API. The helper still contains compatibility functions for the earlier browser-only `registered_users` store. [Storage helper](frontend/reorder-tool/js/storage.js) · [React API client](frontend/src/services/api.js)
 
 ## 8. Environment Variables & Setup
 
-The API uses `backend/.env` in local development. The table lists keys and their purpose. Supply credentials from your own environment.
-
-| Key | Requirement | Purpose |
+| Key | Where | Purpose |
 | --- | --- | --- |
-| `MONGO_URI` | Required at startup | Connection URI for a reachable MongoDB instance or Atlas cluster. The backend exits if the variable is missing or the connection fails. |
-| `JWT_SECRET` | Required for authentication | Signs and verifies the API's JWTs. |
-| `PORT` | Optional, defaults to `5000` | Express listener port. |
-| `CLIENT_URL` | Optional | Comma-separated allowed browser origins for CORS. |
-| `NODE_ENV` | Optional, read by source | Setting it to `production` suppresses the stack in responses from the final error middleware. This key is additional to those in the env template. |
+| `MONGO_URI` | `backend/.env` | Required. MongoDB connection URI. The API exits if the connection cannot be established. |
+| `JWT_SECRET` | `backend/.env` | Required for signing and verifying session tokens. |
+| `PORT` | `backend/.env` | API port. Defaults to 5000. |
+| `CLIENT_URL` | `backend/.env` | Optional comma-separated browser origins. The API also allows HTTP origins on `localhost` or `127.0.0.1`, Vercel subdomains, and requests without an Origin header. |
+| `NODE_ENV` | API environment | Optional. Setting it to `production` suppresses stack traces from the final Express error middleware. |
+| `VITE_API_URL` | `frontend/.env.local` or build environment | Optional API base URL override. Vite applies it to the React app and shared page scripts. The default API base URL points to Render. |
 
-CORS allows HTTP origins on `localhost` or `127.0.0.1` on any port, configured `CLIENT_URL` origins, origins ending in `.vercel.app`, and requests without an Origin header. The middleware enables credentials. The MongoDB connector attempts to use Google and Cloudflare DNS servers for the SRV workaround and continues with the existing resolver settings if that call throws. [Environment template](backend/.env.example) · [Server configuration](backend/server.js) · [DB configuration](backend/config/db.js)
+[API environment template](backend/.env.example) · [Frontend environment template](frontend/.env.example) · [Server configuration](backend/server.js) · [Vite configuration](frontend/vite.config.mjs)
 
 ### Run the full stack locally
 
-Use Node.js with npm, a reachable MongoDB instance, and Python 3 for the static server command. Run these commands in PowerShell from the repository root.
+Use Node.js 22 or newer, npm, and a reachable MongoDB instance. Use MongoDB Atlas or a local replica set for the shipment receipt flow, which uses a MongoDB transaction.
+
+Run the following in PowerShell from the repository root. The copy commands preserve any existing local configuration.
 
 ```powershell
-npm --prefix backend ci
+npm.cmd --prefix backend ci
+npm.cmd --prefix frontend ci
+
 if (-not (Test-Path -LiteralPath backend/.env)) {
     Copy-Item -LiteralPath backend/.env.example -Destination backend/.env
 }
+if (-not (Test-Path -LiteralPath frontend/.env.local)) {
+    Copy-Item -LiteralPath frontend/.env.example -Destination frontend/.env.local
+}
 ```
 
-Set `MONGO_URI` and `JWT_SECRET` in `backend/.env`. Use the default port for the commands below or adjust the URLs to match `PORT`. Start the API from the root with `npm run dev` for nodemon or `npm start` for the plain Node process.
+Set `MONGO_URI` and `JWT_SECRET` in `backend/.env` and make sure `frontend/.env.local` sets `VITE_API_URL=http://localhost:5000`, or use the port configured for the API.
 
 ```powershell
-npm run dev
+npm.cmd run dev
 ```
 
-For a local full-stack session, set the `API_BASE_URL` constant in `frontend/reorder-tool/js/config.js` to `http://localhost:5000`. The checked-in default is `https://stockwise-133m.onrender.com`, and the pages use it until the constant is changed. The frontend serves this JavaScript directly.
-
-In a second terminal, run the static server from the repository root.
+In a second terminal, start the frontend.
 
 ```powershell
-python -m http.server 8080 --directory frontend
+npm.cmd run dev:frontend
 ```
 
-Open `http://localhost:8080/landing-page/` and follow signup or login to the dashboard. The frontend web root makes `/login/`, `/signup/`, `/dashboard/`, `/landing-page/`, and the shared assets resolve correctly under Python. Request `http://localhost:5000/api/health` to check the API listener. Express starts listening while the MongoDB connection is in progress, so the health response verifies HTTP availability only. [Root npm scripts](package.json) · [Backend npm scripts](backend/package.json) · [Browser API config](frontend/reorder-tool/js/config.js) · [Server entry point](backend/server.js)
+Open `http://localhost:5173/` or the URL Vite prints. It redirects to the landing page. `http://localhost:5000/api/health` checks the HTTP listener. Check the API startup log for the MongoDB connection result. [Root npm scripts](package.json) · [DB connector](backend/config/db.js) · [Shipment receipt controller](backend/controllers/shipmentController.js)
 
-### Deployment configuration
+### Build and deploy
 
-- The repository-root `vercel.json` enables clean URLs and trailing slashes and rewrites `/`, `/login`, `/signup`, and `/dashboard` to the corresponding HTML files under `frontend/`. The separate `frontend/vercel.json` enables clean URLs and trailing slashes and permanently redirects its own `/` to `/landing-page/`. The frontend-root layout directly matches the page links and asset URLs. The root rewrite rules cover the four page URLs and leave asset paths such as `/login/css/login.css` without a matching rewrite. [Root Vercel configuration](vercel.json) · [Frontend Vercel configuration](frontend/vercel.json) · [Login asset references](frontend/login/index.html)
-- The Render hostname is in the browser config, the backend defines a Render root response, and the API uses the environment's `PORT` when provided. Render service settings are outside the repository. The README lists `stockwise-nine-eta.vercel.app` as its live demo. These are repository references, and the deployed services were outside this verification. [API config](frontend/reorder-tool/js/config.js) · [Server entry point](backend/server.js) · [README](README.md)
+Run `npm.cmd run build` from the root to generate `frontend/dist/`. To serve that build locally, run `npm.cmd --prefix frontend run preview`. Both Vercel configurations deploy the Vite output, redirect `/` to `/landing-page/`, and rewrite direct requests for `/inventory` and `/sales` to the dashboard shell. The root configuration installs dependencies in `frontend/` and serves `frontend/dist/`. The frontend-root configuration serves `dist/`. [Root Vercel configuration](vercel.json) · [Frontend Vercel configuration](frontend/vercel.json) · [Vite configuration](frontend/vite.config.mjs)
 
 ## 9. Current Progress & Pending Work
 
-The source connects account registration, login, inventory creation, sale logging, and browser forecasting through the dashboard. The remaining work below comes from existing placeholders, behavior in the source, or the README roadmap.
-
-| Area | Current gap |
+| Area | Remaining work or current limitation |
 | --- | --- |
-| Login and account settings | The Google button displays a placeholder message. The remember-device checkbox is read on submit and has no effect on the request or storage behavior. Signup requires a role selection, but the role is sent nowhere. The business name is a local display label and has no database field. |
-| Dashboard navigation | Inventory, Shipments, and Reports are placeholder sidebar links. Dedicated pages, a sales-history view, and item edit/delete controls are pending UI work. |
-| Marketing and roadmap | The pricing cards and FAQ describe plan features, CSV import, email/SMS alerts, and webhooks. These remain site copy in the current repository. The Privacy, Terms, and Contact footer links are placeholders. Safety stock is manually entered and reorder quantity is saved for potential later use in a purchase-order workflow. |
-| Forecast sorting | The status map gives Critical rank `0`, which the comparator's fallback changes to `9`. The displayed order is Reorder, Insufficient Data, Healthy, then Critical. The sort comment describes Critical first. |
-| Sale validation and write consistency | The API checks quantity for positivity and date for its string shape. It can record sales above available stock while clamping stock to zero. The stock save and sale insert are separate writes. A sale insert that fails validation can leave the earlier stock change in place. Item deletion and sales cleanup are also separate writes. |
-| Cache and session behavior | Cached item and sale arrays share origin-wide keys and can render before the current account's fetches complete. Normal logout clears them, while the initial 401 path removes only the token. The compatibility item-update helper changes only cached data. Its delete helper attempts a remote deletion when signed in and removes the cached item regardless of the HTTP response. |
-| Automated checks | The standalone Node logic script currently stops with `ENOENT` because its hard-coded path omits `frontend/`. It and the browser test also treat async calls as synchronous. The browser test clears the real item and sale keys on its origin, so use an isolated origin or profile if inspecting it. Neither npm package exposes a test command. |
-| Repository guidance | The README still describes local-only authentication and storage and proposes PostgreSQL. Use the current MongoDB and JWT implementation above for setup and API behavior. The error middleware's placeholder comment also predates its current formatter. |
+| Inventory editing | The API can update item details and set stock by ID. The app supports adding items through the shared form and ordering and removing items through Inventory. An edit or manual stock adjustment screen is still pending. |
+| Purchasing | Confirming an order records an inbound shipment for internal tracking. Supplier records, supplier communication, and saved purchase-order drafts remain pending. The dashboard's order draft lasts for the current Inventory visit. |
+| Navigation and accounts | Reports, Suppliers, and Settings display placeholders. Google sign-in and the remember-device option are incomplete. The signup role is a form field only, and the business name is stored in the browser as a display label. |
+| Landing page | Pricing cards and the FAQ describe CSV import, email/SMS alerts, and webhooks. These features remain unimplemented. The Privacy, Terms, and Contact links are placeholders. |
+| Sales and deletion consistency | The API rejects overselling and atomically decrements stock. The sale insert is a separate write, so an insert failure can leave stock decremented. Item deletion and related-record cleanup also use separate writes. Server-side sale date validation checks the string format only. |
+| Automated checks | Neither package defines an npm test script. The older Node logic script uses CommonJS under the frontend's ES-module package and stops before its assertions with `require is not defined`. The older browser storage assertions also assume synchronous helpers. |
+| Repository guidance | The README describes the earlier browser-only phase. Use section 8 of this document to run the current stack. |
 
-[Signup logic](frontend/signup/js/signup.js) · [Login logic](frontend/login/js/login.js) · [Dashboard](frontend/dashboard/js/dashboard.js) · [Landing copy and FAQ](frontend/landing-page/index.html) · [FAQ logic](frontend/landing-page/js/landing.js) · [Sale writes](backend/controllers/saleController.js) · [Item writes](backend/controllers/itemController.js) · [Cache behavior](frontend/reorder-tool/js/storage.js) · [Node test](frontend/reorder-tool/tests/test-logic.js) · [Browser test](frontend/reorder-tool/tests/storage.test.js) · [README](README.md)
+[Inventory](frontend/src/Inventory.jsx) · [Sidebar](frontend/src/components/Sidebar.jsx) · [Placeholder rendering](frontend/src/main.jsx) · [Landing page](frontend/landing-page/index.html) · [Sale writes](backend/controllers/saleController.js) · [Item deletion](backend/controllers/itemController.js) · [Node logic script](frontend/reorder-tool/tests/test-logic.js) · [Browser storage tests](frontend/reorder-tool/tests/storage.test.js) · [README](README.md)
 
 ### Verification and scan scope
 
-The review covered application HTML, CSS, JavaScript, backend configuration, route and model code, npm manifests, Vercel configuration, prototype HTML and design specifications, test sources, and the text SVG asset. All 24 standalone JavaScript files passed `node --check`. A storage and forecast smoke check passed with mocked browser storage. The existing Node logic script reproduced the path error, and the browser test script reproduced the async mismatch in a simulated storage environment. The review did not exercise a live MongoDB instance, deployed endpoint, or browser session.
-
-Dependency and repository metadata directories (`backend/node_modules/`, `.git/`), the backend npm lockfile, and binary PNGs were excluded from content review. The local env file and its template were inspected for key names only. The scan also excluded common generated directories such as `dist/`, `build/`, `.next/`, `__pycache__/`, and `.venv/`.
+The December 3, 2026 source review covered the current frontend entry points, forms, API routes, models, environment templates, and build and deployment settings. All 32 tracked `.js` and `.mjs` files passed `node --check`. The Vite production build passed with a local API URL override. The build output included the landing, login, and signup pages, the compiled dashboard assets, and the overridden browser API configuration. The legacy Node test failed before its assertions. Browser workflows, live MongoDB operations, and deployed services remain unverified by this review.

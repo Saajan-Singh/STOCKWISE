@@ -6,7 +6,7 @@ const operations = [
   { id: 'inventory', label: 'Inventory', icon: 'inventory_2', to: '/inventory' },
   { id: 'sales', label: 'Sales', icon: 'receipt_long', to: '/sales' },
   { id: 'shipments', label: 'Shipments', icon: 'local_shipping' },
-  { id: 'reports', label: 'Reports', icon: 'analytics' },
+  { id: 'reports', label: 'Reports', icon: 'analytics', to: '/reports' },
 ];
 
 const system = [

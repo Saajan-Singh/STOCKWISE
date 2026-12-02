@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useMatch, useSearchParams } from 'react-router-dom';
 import Dashboard, { useDashboardSummary } from './Dashboard.jsx';
 import Inventory from './Inventory.jsx';
+import Reports from './pages/Reports.jsx';
 import Sales from './pages/Sales.jsx';
 import Shipments from './pages/Shipments.jsx';
 import Sidebar, { sidebarSections } from './components/Sidebar.jsx';
@@ -35,12 +36,13 @@ function App() {
   const section = sidebarSections.get(params.get('section'));
   const isInventory = useMatch('/inventory');
   const isSales = useMatch('/sales');
+  const isReports = useMatch('/reports');
   const dashboard = useDashboardSummary(hasSession);
 
   const sidebar = createPortal(
     <Sidebar
       storeName={sidebarMount.dataset.storeName}
-      activePage={isInventory ? 'inventory' : isSales ? 'sales' : section?.id ?? 'dashboard'}
+      activePage={isInventory ? 'inventory' : isSales ? 'sales' : isReports ? 'reports' : section?.id ?? 'dashboard'}
       counts={dashboard.summary?.sidebarCounts}
       user={user}
     />,
@@ -54,6 +56,7 @@ function App() {
         <Routes>
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/sales" element={<Sales />} />
+          <Route path="/reports" element={<Reports />} />
           <Route
             path="*"
             element={section ? <SectionPage section={section} /> : <Dashboard {...dashboard} />}

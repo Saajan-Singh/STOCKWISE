@@ -23,6 +23,10 @@
     {
       "source": "/sales",
       "destination": "/dashboard/"
+    },
+    {
+      "source": "/reports",
+      "destination": "/dashboard/"
     }
   ]
 }
