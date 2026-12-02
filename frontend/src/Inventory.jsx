@@ -1,11 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import OrderDialog from './components/OrderDialog.jsx';
+import PageHeader, { PageSearch } from './components/PageHeader.jsx';
+import headerStyles from './components/PageHeader.module.css';
 import PriorityWatchlist from './components/dashboard/PriorityWatchlist.jsx';
-import { PanelHeader, RequestError } from './components/dashboard/PanelControls.jsx';
+import { RequestError, SegmentedControl } from './components/dashboard/PanelControls.jsx';
 import styles from './components/dashboard/dashboard.module.css';
 import { deleteItem, getItems, getSales } from './services/api.js';
 import { localDateKey, shiftLocalDate } from './services/localDate.js';
 import useApiData, { dataUpdatedEvent } from './services/useApiData.js';
+
+const stockFilters = [
+  { value: 'all', text: 'All' },
+  { value: 'critical', text: 'Critical' },
+  { value: 'reorder', text: 'Reorder' },
+];
+const numbers = new Intl.NumberFormat('en-IN');
 
 async function loadInventory(signal) {
   const [items, sales] = await Promise.all([getItems({ signal }), getSales({ signal })]);
@@ -88,13 +97,12 @@ function RemoveItemDialog({ item, onClose, onRemoved }) {
 }
 
 function Inventory({ items, error, refresh, onRemoved }) {
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
   const [itemToRemove, setItemToRemove] = useState(null);
   const [orderingItem, setOrderingItem] = useState(null);
   const [placedOrders, setPlacedOrders] = useState(() => new Map());
-  const counts = {
-    critical: items.filter(item => item.status === 'critical').length,
-    reorder: items.filter(item => item.status === 'reorder').length,
-  };
+  const criticalCount = items?.filter(item => item.status === 'critical').length;
 
   useEffect(() => {
     if (!placedOrders.size) return;
@@ -112,33 +120,49 @@ function Inventory({ items, error, refresh, onRemoved }) {
   }
 
   return (
-    <div className={styles.dashboard}>
-      {error && <RequestError message="Could not refresh inventory." onRetry={refresh} />}
-      <PriorityWatchlist
-        items={items}
-        counts={counts}
-        fullInventory
-        renderRowActions={item => (
-          <>
-            <div className={styles.inventoryRowActions}>
-              <button
-                type="button"
-                className={styles.rowAction}
-                aria-label={`Order ${item.name}`}
-                aria-haspopup="dialog"
-                onClick={() => setOrderingItem(item)}
-              >Order</button>
-              <button
-                type="button"
-                className={styles.removeAction}
-                aria-label={`Remove ${item.name}`}
-                onClick={() => setItemToRemove(item)}
-              >Remove</button>
-            </div>
-            <p className={styles.orderPlaced} role="status">{placedOrders.has(item.itemId) ? 'Order placed ✓' : ''}</p>
-          </>
-        )}
-      />
+    <div className={`${styles.dashboard} ${styles.page}`}>
+      <PageHeader
+        id="inventory-heading"
+        icon="inventory_2"
+        title="Inventory"
+        subtitle={items && `${numbers.format(items.length)} SKUs tracked • ${numbers.format(criticalCount)} critical`}
+      >
+        <PageSearch label="Filter inventory by item name or SKU" placeholder="Filter SKU / Item..." value={search} onChange={setSearch} />
+        <SegmentedControl label="Filter by stock status" options={stockFilters} selected={filter} onChange={setFilter} className={headerStyles.segmented} />
+      </PageHeader>
+      {error && <RequestError message={items ? 'Could not refresh inventory.' : 'Could not load inventory.'} onRetry={refresh} />}
+      {items ? (
+        <PriorityWatchlist
+          items={items}
+          search={search}
+          filter={filter}
+          fullInventory
+          renderRowActions={item => (
+            <>
+              <div className={styles.inventoryRowActions}>
+                <button
+                  type="button"
+                  className={styles.rowAction}
+                  aria-label={`Order ${item.name}`}
+                  aria-haspopup="dialog"
+                  onClick={() => setOrderingItem(item)}
+                >Order</button>
+                <button
+                  type="button"
+                  className={styles.removeAction}
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => setItemToRemove(item)}
+                >Remove</button>
+              </div>
+              <p className={styles.orderPlaced} role="status">{placedOrders.has(item.itemId) ? 'Order placed ✓' : ''}</p>
+            </>
+          )}
+        />
+      ) : !error && (
+        <section className={styles.panel} aria-labelledby="inventory-heading">
+          <p className={styles.panelFooter} role="status">Loading inventory…</p>
+        </section>
+      )}
       {orderingItem && (
         <OrderDialog
           item={orderingItem}
@@ -168,19 +192,5 @@ export default function InventoryPage() {
     window.dispatchEvent(new CustomEvent(dataUpdatedEvent, { detail: { deletedItemId: itemId } }));
   }
 
-  if (items) {
-    return <Inventory items={items.filter(item => !removedIds.has(item.itemId))} error={error} refresh={refresh} onRemoved={handleRemoved} />;
-  }
-
-  return (
-    <div className={styles.dashboard}>
-      {error && <RequestError message="Could not load inventory." onRetry={refresh} />}
-      {!error && (
-        <section className={styles.panel} aria-labelledby="inventory-heading">
-          <PanelHeader id="inventory-heading" icon="visibility" title="Inventory" />
-          <p className={styles.panelFooter} role="status">Loading inventory…</p>
-        </section>
-      )}
-    </div>
-  );
+  return <Inventory items={items?.filter(item => !removedIds.has(item.itemId))} error={error} refresh={refresh} onRemoved={handleRemoved} />;
 }

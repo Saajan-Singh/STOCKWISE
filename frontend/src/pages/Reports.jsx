@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import PageHeader from '../components/PageHeader.jsx';
+import headerStyles from '../components/PageHeader.module.css';
 import { Icon, RequestError } from '../components/dashboard/PanelControls.jsx';
 import dashboardStyles from '../components/dashboard/dashboard.module.css';
 import { getItems, getSales, getShipments } from '../services/api.js';
@@ -151,7 +153,7 @@ function SkuTables({ topPerformers, deadStock }) {
     <section className={styles.panel} aria-labelledby="sku-report-title">
       <header className={styles.panelHeader}>
         <h2 id="sku-report-title"><Icon name="table_chart" /> SKU Profitability &amp; Dead Stock</h2>
-        <div className={styles.segmented} role="group" aria-label="SKU report view">
+        <div className={`${headerStyles.segmented} ${styles.tableTabs}`} role="group" aria-label="SKU report view">
           {views.map(({ id, title }) => (
             <button key={id} type="button" aria-pressed={tab === id} aria-controls={id} onClick={() => setTab(id)}>
               {title}
@@ -233,7 +235,7 @@ function ExportCenter({ report, hasPeriod }) {
       </header>
       <div className={styles.exportButtons}>
         {exports.map(({ label, name, disabled, headers, rows }) => (
-          <button key={name} className={styles.button} type="button" disabled={disabled} onClick={() => downloadReportCsv(name, headers, rows())}>
+          <button key={name} className={headerStyles.button} type="button" disabled={disabled} onClick={() => downloadReportCsv(name, headers, rows())}>
             <Icon name="download" /> {label}
           </button>
         ))}
@@ -269,39 +271,39 @@ export default function Reports() {
 
   return (
     <div className={`${dashboardStyles.dashboard} ${styles.reports}`}>
-      <header className={styles.reportHeader}>
-        <div className={styles.title}>
-          <h1><Icon name="analytics" /> Reports</h1>
-          {range && <p className={styles.period}>{range.from ? `${range.from} – ${range.to}` : 'All time'}</p>}
+      <PageHeader
+        id="reports-heading"
+        icon="analytics"
+        title="Reports"
+        subtitle={range && (range.from ? `${range.from} – ${range.to}` : 'All time')}
+        printable
+        feedback={rangeError && <p className={styles.rangeError} id="report-range-error" role="alert">{rangeError}</p>}
+      >
+        <div className={headerStyles.segmented} role="group" aria-label="Report date range">
+          {presets.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={preset === value} onClick={() => setPreset(value)}>{label}</button>
+          ))}
         </div>
-        <div className={styles.filters}>
-          <div className={styles.segmented} role="group" aria-label="Report date range">
-            {presets.map(({ value, label }) => (
-              <button key={value} type="button" aria-pressed={preset === value} onClick={() => setPreset(value)}>{label}</button>
+        {preset === 'custom' && (
+          <div className={styles.dateFields}>
+            {['from', 'to'].map(bound => (
+              <label key={bound}>
+                {bound}
+                <input
+                  type="date"
+                  value={customRange[bound]}
+                  aria-invalid={rangeError ? true : undefined}
+                  aria-describedby={rangeError ? 'report-range-error' : undefined}
+                  onChange={event => setCustomRange({ ...customRange, [bound]: event.target.value })}
+                />
+              </label>
             ))}
           </div>
-          {preset === 'custom' && (
-            <div className={styles.dateFields}>
-              {['from', 'to'].map(bound => (
-                <label key={bound}>
-                  {bound}
-                  <input
-                    type="date"
-                    value={customRange[bound]}
-                    aria-invalid={rangeError ? true : undefined}
-                    aria-describedby={rangeError ? 'report-range-error' : undefined}
-                    onChange={event => setCustomRange({ ...customRange, [bound]: event.target.value })}
-                  />
-                </label>
-              ))}
-            </div>
-          )}
-          <button className={`${styles.button} ${styles.printButton}`} type="button" disabled={!report || !range} onClick={() => window.print()}>
-            <Icon name="print" /> Print / PDF
-          </button>
-        </div>
-        {rangeError && <p className={styles.rangeError} id="report-range-error" role="alert">{rangeError}</p>}
-      </header>
+        )}
+        <button className={`${headerStyles.button} ${headerStyles.primaryButton}`} type="button" disabled={!report || !range} onClick={() => window.print()}>
+          <Icon name="print" /> Print / PDF
+        </button>
+      </PageHeader>
       {error && (
         <div className={styles.status}>
           <RequestError message={report ? 'Could not refresh reports.' : 'Could not load reports.'} onRetry={refresh} />

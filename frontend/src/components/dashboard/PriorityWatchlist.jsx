@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Icon, PanelHeader, SegmentedControl } from './PanelControls.jsx';
+import { Icon, PanelHeader } from './PanelControls.jsx';
 import styles from './dashboard.module.css';
 
 const statusNames = { critical: 'Critical', reorder: 'Reorder', healthy: 'Healthy', noData: 'No Data' };
@@ -8,10 +8,9 @@ const columns = ['Item Name', 'Stock', 'Avg Demand', 'ROP', 'Days Left', 'Status
 const inventoryColumns = [columns[0], 'SKU', ...columns.slice(1, -1), 'Actions'];
 const statusOrder = ['critical', 'reorder', 'healthy', 'noData'];
 
-export default function PriorityWatchlist({ items, prioritySkus, counts, onRestock, renderRowActions, renderRowDetails, fullInventory = false }) {
-  const [filter, setFilter] = useState('all');
-  const [search, setSearch] = useState('');
-  const query = search.trim().toLowerCase();
+export default function PriorityWatchlist({ items, prioritySkus, search = '', filter = 'all', onRestock, renderRowActions, renderRowDetails, fullInventory = false }) {
+  const [watchlistSearch, setWatchlistSearch] = useState('');
+  const query = (fullInventory ? search : watchlistSearch).trim().toLowerCase();
   const defaultView = !fullInventory && !query && filter === 'all';
   const rows = useMemo(() => {
     if (defaultView) {
@@ -23,30 +22,24 @@ export default function PriorityWatchlist({ items, prioritySkus, counts, onResto
       .sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status)
         || (a.days ?? Infinity) - (b.days ?? Infinity));
   }, [items, prioritySkus, defaultView, filter, query]);
-  const options = [
-    { value: 'all', text: 'All' },
-    { value: 'critical', text: `Critical (${counts.critical})`, tone: 'critical' },
-    { value: 'reorder', text: `Reorder (${counts.reorder})`, tone: 'reorder' },
-  ];
   const tableColumns = fullInventory ? inventoryColumns : columns;
+  const headingId = fullInventory ? 'inventory-heading' : 'watchlist-heading';
 
   return (
-    <section className={styles.panel} aria-labelledby="watchlist-heading">
-      <PanelHeader id="watchlist-heading" icon="visibility" title={fullInventory ? 'Inventory' : 'Priority watchlist'}>
-        <div className={fullInventory ? `${styles.watchlistTools} ${styles.inventoryHeaderTools}` : styles.watchlistTools}>
-          <label className={styles.searchField}>
-            <input type="search" aria-label="Filter SKU or item" placeholder="Filter SKU / Item..." value={search} onChange={event => setSearch(event.target.value)} />
-            <Icon name="search" />
-          </label>
-          {fullInventory ? (
-            <SegmentedControl label="Filter by stock status" options={options} selected={filter} onChange={setFilter} />
-          ) : (
+    <section className={styles.panel} aria-labelledby={headingId}>
+      {!fullInventory && (
+        <PanelHeader id={headingId} icon="visibility" title="Priority watchlist">
+          <div className={styles.watchlistTools}>
+            <label className={styles.searchField}>
+              <input type="search" aria-label="Filter SKU or item" placeholder="Filter SKU / Item..." value={watchlistSearch} onChange={event => setWatchlistSearch(event.target.value)} />
+              <Icon name="search" />
+            </label>
             <Link className={styles.inlineLink} to="/inventory">View all <span aria-hidden="true">→</span></Link>
-          )}
-        </div>
-      </PanelHeader>
+          </div>
+        </PanelHeader>
+      )}
       <div className={styles.tableScroll}>
-        <table className={styles.watchlist}>
+        <table className={styles.watchlist} aria-labelledby={headingId}>
           <thead><tr>{tableColumns.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
           <tbody>
             {rows.map(item => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Icon, PanelHeader, RequestError } from '../components/dashboard/PanelControls.jsx';
+import PageHeader, { PageSearch } from '../components/PageHeader.jsx';
+import { RequestError } from '../components/dashboard/PanelControls.jsx';
 import styles from '../components/dashboard/dashboard.module.css';
 import { getItems, getSales } from '../services/api.js';
 import useApiData, { dataUpdatedEvent } from '../services/useApiData.js';
@@ -50,6 +51,7 @@ export default function Sales() {
   const query = search.trim().toLowerCase();
   const rows = data?.records.filter(({ name, sku }) =>
     name.toLowerCase().includes(query) || sku.toLowerCase().includes(query));
+  const summary = data && `Records ${numbers.format(data.records.length)} • Units sold ${numbers.format(data.totalUnits)} • Revenue ₹${numbers.format(data.totalRevenue)}`;
 
   useEffect(() => {
     window.addEventListener(dataUpdatedEvent, refresh);
@@ -57,30 +59,12 @@ export default function Sales() {
   }, [refresh]);
 
   return (
-    <div className={styles.dashboard}>
+    <div className={`${styles.dashboard} ${styles.page}`}>
+      <PageHeader id="sales-heading" icon="receipt_long" title="Sales" subtitle={summary}>
+        <PageSearch label="Filter sales by item name or SKU" placeholder="Filter SKU / Item..." value={search} onChange={setSearch} />
+      </PageHeader>
       {error && <RequestError message={data ? 'Could not refresh sales.' : 'Could not load sales.'} onRetry={refresh} />}
       <section className={styles.panel} aria-labelledby="sales-heading">
-        <PanelHeader id="sales-heading" title="Sales" icon="receipt_long">
-          <div className={styles.salesHeaderTools}>
-            <label className={styles.searchField}>
-              <input
-                type="search"
-                aria-label="Filter sales by item name or SKU"
-                placeholder="Filter SKU / Item..."
-                value={search}
-                onChange={event => setSearch(event.target.value)}
-              />
-              <Icon name="search" />
-            </label>
-            {data && (
-              <dl className={styles.salesSummary} aria-live="polite">
-                <div><dt>Records</dt><dd>{numbers.format(data.records.length)}</dd></div>
-                <div><dt>Units sold</dt><dd>{numbers.format(data.totalUnits)}</dd></div>
-                <div><dt>Revenue</dt><dd>₹{numbers.format(data.totalRevenue)}</dd></div>
-              </dl>
-            )}
-          </div>
-        </PanelHeader>
         {rows ? (
           <div className={styles.tableScroll}>
             <table className={`${styles.watchlist} ${styles.salesTable}`} aria-labelledby="sales-heading">

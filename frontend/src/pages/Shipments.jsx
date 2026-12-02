@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { PanelHeader, RequestError } from '../components/dashboard/PanelControls.jsx';
+import PageHeader from '../components/PageHeader.jsx';
+import { RequestError } from '../components/dashboard/PanelControls.jsx';
 import styles from '../components/dashboard/dashboard.module.css';
 import { getShipments, markShipmentNotReceived, markShipmentReceived } from '../services/api.js';
 import useApiData, { dataUpdatedEvent } from '../services/useApiData.js';
 
 const columns = ['Expected Date', 'Shipment', 'Item', 'Quantity', 'Supplier', 'Actions'];
 const loadShipments = signal => getShipments({ signal });
+const numbers = new Intl.NumberFormat('en-IN');
 
 function ShipmentRow({ shipment, onRefresh }) {
   const [update, setUpdate] = useState(null);
@@ -67,6 +69,11 @@ function ShipmentRow({ shipment, onRefresh }) {
 
 export default function Shipments() {
   const { data: shipments, error, refresh } = useApiData(loadShipments);
+  const counts = shipments?.reduce((totals, shipment) => {
+    totals[shipment.status] += 1;
+    return totals;
+  }, { in_transit: 0, received: 0, not_received: 0 });
+  const summary = counts && `${numbers.format(counts.in_transit)} in transit • ${numbers.format(counts.received)} received • ${numbers.format(counts.not_received)} not received`;
 
   useEffect(() => {
     window.addEventListener(dataUpdatedEvent, refresh);
@@ -74,10 +81,10 @@ export default function Shipments() {
   }, [refresh]);
 
   return (
-    <div className={styles.dashboard}>
+    <div className={`${styles.dashboard} ${styles.page}`}>
+      <PageHeader id="shipments-heading" icon="local_shipping" title="Shipments" subtitle={summary} />
       {error && <RequestError message={shipments ? 'Could not refresh shipments.' : 'Could not load shipments.'} onRetry={refresh} />}
       <section className={styles.panel} aria-labelledby="shipments-heading">
-        <PanelHeader id="shipments-heading" title="Shipments" icon="local_shipping" />
         {shipments?.length > 0 && (
           <div className={styles.tableScroll}>
             <table className={styles.watchlist} aria-labelledby="shipments-heading">

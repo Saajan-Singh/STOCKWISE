@@ -14,9 +14,9 @@ export function PanelHeader({ icon, id, title, children }) {
   );
 }
 
-export function SegmentedControl({ label, options, selected, onChange }) {
+export function SegmentedControl({ label, options, selected, onChange, className = styles.segmented }) {
   return (
-    <div className={styles.segmented} role="group" aria-label={label}>
+    <div className={className} role="group" aria-label={label}>
       {options.map(({ value, text, tone }) => (
         <button
           key={value}

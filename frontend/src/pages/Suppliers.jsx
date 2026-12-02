@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Icon, PanelHeader, RequestError } from '../components/dashboard/PanelControls.jsx';
+import PageHeader, { PageSearch } from '../components/PageHeader.jsx';
+import headerStyles from '../components/PageHeader.module.css';
+import { Icon, RequestError } from '../components/dashboard/PanelControls.jsx';
 import dashboard from '../components/dashboard/dashboard.module.css';
 import { createSupplier, deleteSupplier, getItems, getSuppliers, updateSupplier } from '../services/api.js';
 import useApiData, { dataUpdatedEvent } from '../services/useApiData.js';
@@ -167,6 +169,8 @@ export default function Suppliers() {
   const query = search.trim().toLowerCase();
   const rows = data?.suppliers.filter(supplier =>
     [supplier.name, supplier.phone, supplier.email].some(field => field?.toLowerCase().includes(query)));
+  const linkedSkuCount = data?.suppliers.reduce((total, supplier) => total + supplier.linkedItems.length, 0);
+  const summary = data && `${number.format(data.suppliers.length)} active vendors • ${number.format(linkedSkuCount)} linked SKUs`;
 
   useEffect(() => {
     window.addEventListener(dataUpdatedEvent, refresh);
@@ -178,20 +182,15 @@ export default function Suppliers() {
   }
 
   return (
-    <div className={dashboard.dashboard}>
+    <div className={`${dashboard.dashboard} ${dashboard.page}`}>
+      <PageHeader id="suppliers-heading" icon="groups" title="Suppliers" subtitle={summary} controlsClassName={styles.headerTools}>
+        <PageSearch label="Filter supplier" placeholder="Filter Supplier..." value={search} onChange={setSearch} />
+        <button type="button" className={`${headerStyles.button} ${headerStyles.primaryButton}`} aria-haspopup="dialog" disabled={!data} onClick={() => setEditor({})}>
+          <Icon name="add" /> Add Supplier
+        </button>
+      </PageHeader>
       {error && <RequestError message={data ? 'Could not refresh suppliers.' : 'Could not load suppliers.'} onRetry={refresh} />}
       <section className={dashboard.panel} aria-labelledby="suppliers-heading">
-        <PanelHeader id="suppliers-heading" title="Suppliers" icon="groups">
-          <div className={styles.headerTools}>
-            <label className={`${dashboard.searchField} ${styles.search}`}>
-              <input type="search" aria-label="Filter supplier" placeholder="Filter supplier…" value={search} onChange={event => setSearch(event.target.value)} />
-              <Icon name="search" />
-            </label>
-            <button type="button" className={`${dashboard.darkButton} ${styles.addButton}`} aria-haspopup="dialog" disabled={!data} onClick={() => setEditor({})}>
-              <Icon name="add" /> Add Supplier
-            </button>
-          </div>
-        </PanelHeader>
         {rows ? (
           <div className={dashboard.tableScroll}>
             <table className={`${dashboard.watchlist} ${styles.table}`} aria-labelledby="suppliers-heading">

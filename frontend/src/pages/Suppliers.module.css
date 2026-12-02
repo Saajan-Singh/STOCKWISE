@@ -1,32 +1,7 @@
 .headerTools {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 12px;
-  margin-left: auto;
-  min-width: 0;
+  --page-header-wrap: nowrap;
+  --page-header-control-gap: 12px;
 }
-
-.headerTools .search, .headerTools .addButton { height: 34px; }
-
-.headerTools .search {
-  width: clamp(140px, 18cqw, 200px);
-  min-width: 0;
-  border: 2px solid var(--ink);
-  border-radius: 0;
-}
-
-.headerTools .addButton {
-  flex-shrink: 0;
-  border: 2px solid var(--ink);
-  border-radius: 0;
-  background: var(--secondary-container);
-  color: var(--ink);
-}
-
-.headerTools .addButton:hover:not(:disabled) { background: #ffd3a3; }
-.headerTools .addButton:disabled { opacity: .55; cursor: default; }
 
 .table { min-width: 640px; }
 .table tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
