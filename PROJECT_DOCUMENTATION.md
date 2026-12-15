@@ -1,225 +1,120 @@
 # StockWise Project Documentation
 
-## 1. Project Overview
+StockWise helps small businesses decide when to reorder inventory. An operator records starting stock, lead time, and safety stock for each SKU, logs sales, and records incoming shipments. StockWise uses recent sales to estimate demand and flag reorder candidates. The supplier directory connects vendors to SKUs, and Reports turns the account’s activity into period summaries, printable reports, and CSV downloads.
 
-StockWise helps small businesses decide when to reorder inventory. An operator records each item's stock, supplier lead time, and safety stock, then logs sales as they happen. StockWise uses recent sales to estimate daily demand, calculate a reorder point, and show which items need attention. The goal is to prevent stockouts and reduce the cash tied up in slow-moving inventory.
+The app overview, directory tree, schema and endpoint tables, local setup, and deployment instructions are in the project README. [README](README.md)
 
-As of December 3, 2026, the application has account registration and login, an API-backed dashboard, dedicated Inventory and Sales views, and a Shipments view. An operator can add an item, log a sale, create a shipment from Inventory, and mark it received to increase stock. Express handles these operations and MongoDB persists the records. [Frontend entry point](frontend/src/main.jsx) · [API entry point](backend/server.js)
-
-## 2. Tech Stack & Dependencies
-
-| Area | Technology | Use in the project |
-| --- | --- | --- |
-| Frontend | React, React Router, Recharts | Renders the dashboard, sidebar, Inventory, Sales, and Shipments. Recharts plots stock movement. |
-| Frontend | HTML, CSS, vanilla JavaScript | Serves the landing, login, and signup pages. The dashboard shell and its shared Add Item and Log Sale forms also use plain HTML and JavaScript. |
-| Frontend build | Vite, npm | Runs the local frontend, bundles the React app, and copies the static pages and assets into the deployment output. |
-| Backend | Node.js, CommonJS, Express, cors, dotenv, nodemon | Serves the JSON API, handles cross-origin requests, loads configuration, and supports development reloads. |
-| Authentication | bcryptjs, jsonwebtoken | Hashes passwords and issues and verifies JWTs. |
-| Database | MongoDB, Mongoose | Stores users, items, sales, and shipments with schema validation, references, and indexes. |
-| Deployment | Vercel and Render | The checked-in Vercel configuration builds and serves the frontend. The browser defaults to the configured Render API hostname. |
-
-[Root package](package.json) · [Frontend package](frontend/package.json) · [Backend package](backend/package.json) · [Vite configuration](frontend/vite.config.mjs)
-
-## 3. Project Structure
-
-```text
-.
-├── PROJECT_DOCUMENTATION.md
-├── README.md                       Earlier project overview and roadmap
-├── index.html                      Repository-root redirect to frontend/landing-page/
-├── package.json                    API, frontend, and build script entry points
-├── vercel.json                     Repository-root frontend build and routing
-├── backend/
-│   ├── .env.example                API configuration template
-│   ├── server.js                   Express setup, route mounts, and HTTP listener
-│   ├── config/db.js                MongoDB connection
-│   ├── routes/                     Auth, items, sales, shipments, and dashboard
-│   ├── controllers/                Request handlers and dashboard aggregation
-│   ├── middleware/                 JWT authentication and error formatting
-│   └── models/                     User, Item, Sale, and Shipment
-├── frontend/
-│   ├── .env.example                API URL override template
-│   ├── vite.config.mjs             Frontend build and local routing
-│   ├── vercel.json                 Configuration for deploying with frontend as the root
-│   ├── landing-page/, login/, signup/
-│   ├── dashboard/                  Shared HTML shell, global styles, and form scripts
-│   ├── src/
-│   │   ├── main.jsx                React mounting and browser routes
-│   │   ├── Dashboard.jsx           Overview panels and daily actions
-│   │   ├── Inventory.jsx           Stock status, orders, and item removal
-│   │   ├── pages/                 Sales.jsx and Shipments.jsx
-│   │   ├── components/            Sidebar and reusable dashboard components
-│   │   └── services/              Authenticated requests and data refresh hooks
-│   ├── reorder-tool/               Shared API config, browser cache, and older test scripts
-│   ├── assets/                     StockWise logo variants
-│   └── color_extractor.html         Standalone canvas color utility
-└── BEE Project/                    Six design mockups with HTML, specifications, and screenshots
-```
-
-[BEE design specification](BEE%20Project/landing%20page/DESIGN.md) · [Frontend entry point](frontend/src/main.jsx)
-
-## 4. Architecture & Workflow
+## Architecture and Routing
 
 ```mermaid
 flowchart LR
-    Static["Landing, login, and signup pages"] -->|"Signup and login"| API["Express API"]
-    Static -->|"JWT and display labels"| Cache["Browser localStorage"]
-    Cache -->|"Session and cached item picker"| Shell["Dashboard shell and shared forms"]
-    Cache -->|"JWT"| React["React dashboard, Inventory, Sales, and Shipments"]
-    Shell -->|"Add items and log sales"| API
-    Shell -->|"Notify views after a successful write"| React
-    React <-->|"Dashboard data, items, sales, and shipments"| API
+    Entry["Vite entry and React Router"] --> Public["Landing, login, and registration"]
+    Entry --> Workspace["Workspace, sidebar, and shared forms"]
+    Public -->|"Register and log in"| API["Express API"]
+    Public -->|"JWT and display labels"| Session["Browser sessionStorage or localStorage"]
+    Session -->|"Session"| Workspace
+    Workspace <-->|"Read and update account data"| API
     API <-->|"Mongoose queries and writes"| DB[("MongoDB")]
 ```
 
-1. **Account session.** Signup and login return a JWT that expires after 30 days. The browser stores the token and account display labels, then opens `/dashboard/`. The API verifies each bearer token, loads the user, and scopes protected data to that user. The dashboard shell shows a sign-in prompt when the token is absent. Logout clears the token, labels, and browser caches. A 401 from the React API client also clears those keys and sends the browser to login.
-2. **Read data.** The overview loads an API summary. Inventory loads items and sales to calculate stock status for each item. Sales and Shipments load their own lists. The shared Log Sale form uses an item cache that the shell refreshes at startup.
-3. **Write and refresh.** The shared forms validate and submit items and sales through `storage.js`. React handles item removal, shipment creation, and shipment status changes. After a successful write, the app emits a browser event to refresh the active views and sidebar counts.
-4. **Stock changes.** Logging a sale decrements stock only when enough units are available. An inventory order creates an in-transit shipment. Receiving that shipment increases stock and records the receipt in one database transaction.
-
-[Auth controller](backend/controllers/authController.js) · [Auth middleware](backend/middleware/auth.js) · [Dashboard shell](frontend/dashboard/js/dashboard.js) · [Frontend API client](frontend/src/services/api.js) · [Refresh hook](frontend/src/services/useApiData.js)
-
-## 5. What Has Been Built Till Now
-
-| Page | Implemented behavior |
+| Browser entry | Implementation |
 | --- | --- |
-| Landing, login, and signup | The public landing page includes a sample stock preview, pricing cards, and FAQ. The signup form validates its fields and submits the owner's name, email, and password. Login submits email and password and opens the dashboard on success. |
-| Dashboard · `/dashboard/` | Shows today's revenue, profit, and units sold, plus the number of reorder and critical items. The stock movement chart has 7-day and 30-day views. The overview also shows inventory health and daily actions for the most urgent reorder, the next upcoming shipment, and items expiring within a week. |
-| Inventory · `/inventory` | Lists stock, demand, reorder point, days of stock, and status. Supports search by item name or SKU, status filters, ordering stock, and removing an item with confirmation. Removal also deletes its sales and shipment records. |
-| Sales · `/sales` | Shows sale date, recorded time, item name, SKU, units sold, revenue, and profit. Search filters the rows by item name or SKU. The header totals cover all loaded sales. |
-| Shipments · `/dashboard/?section=shipments` | Shows shipment code, expected date, item, quantity, supplier, and receipt status. In-transit shipments can be marked Received or Not received. Only the Received action adds stock. |
+| `/`, `/landing-page` | React landing page. The trailing-slash URL also works. |
+| `/login`, `/register` | React access terminal forms. The former `/signup/` path renders registration. |
+| `/dashboard` | React workspace layout and dashboard overview, including the sidebar and action cards. |
+| `/inventory`, `/sales`, `/shipments`, `/reports`, `/suppliers` | React Router mounts the matching view inside the workspace. |
+| `/settings` | The workspace settings placeholder. |
+| `/dashboard/?section=shipments`, `/dashboard/?section=settings` | React Router forwards these bookmarks to the corresponding workspace routes after the session check. |
+| `/color-extractor` | React image color utility. |
+| `/reorder-tool/tests/test-runner` | React page showing where the original storage checks are archived. |
 
-[Landing page](frontend/landing-page/index.html) · [Signup script](frontend/signup/js/signup.js) · [Login script](frontend/login/js/login.js) · [Dashboard](frontend/src/Dashboard.jsx) · [Inventory](frontend/src/Inventory.jsx) · [Sales](frontend/src/pages/Sales.jsx) · [Shipments](frontend/src/pages/Shipments.jsx)
+[React entry point](FE/src/main.jsx) · [Application routes](FE/src/App.jsx) · [Vite configuration](FE/vite.config.mjs) · [Vercel configuration](FE/vercel.json)
 
-### Inventory and sale entry
+- **Session.** Registration and login return a 30-day JWT alongside the account's display data. Login keeps the session in the current tab unless **Remember this device** is checked. React Router sends visitors without a token to login before mounting the workspace. Logout and a 401 for the current bearer token clear that session and open login. Responses tied to an older token leave the current session intact. [Registration](FE/src/pages/Register.jsx) · [Login](FE/src/pages/Login.jsx) · [JWT middleware](CE2/middleware/auth.js) · [React API client](FE/src/services/api.js)
+- **Shared forms.** Add Item submits the inventory details and optional supplier through `POST /api/items`. Log Sale reads the React item list and submits the selected item, quantity, and local date through `POST /api/sales`. React views read through `useApiData`, which aborts obsolete requests and retains the last successful data if a refresh fails. [Workspace layout](FE/src/components/WorkspaceLayout.jsx) · [Workspace forms](FE/src/components/WorkspaceForms.jsx) · [React refresh hook](FE/src/services/useApiData.js)
+- **Refresh events.** The API client dispatches `stockwise:data-updated` once per successful workspace mutation. The active view, sale picker, supplier fields, and dashboard summary subscribe through the same data-fetching hook and refetch in the current tab. [API client](FE/src/services/api.js) · [React refresh hook](FE/src/services/useApiData.js)
+- **Frontend artifacts.** Vite builds `FE/index.html` and the React bundles and assets into `FE/dist/`. Vite and Vercel serve the SPA entry for direct route requests. The React API client reads `VITE_API_URL` during development and at build time. The previous standalone frontend files and the design mockups are in CE1. [Vite configuration](FE/vite.config.mjs) · [Vanilla source archive](CE1/archived-frontend/README.md) · [Design mockup](CE1/BEE%20Project/landing%20page/DESIGN.md)
 
-- **Add Item** accepts name, SKU, starting stock, lead time, safety stock, and optional reorder quantity, unit price, profit per unit, and expiry date. SKUs are unique within an account.
-- **Log Sale** accepts an item, quantity, and sale date, which defaults to the browser's current date. Successful sales record the item's unit price and profit per unit at the time of entry. For older sales without those values, the dashboard and Sales view use the item's current values when available.
-- **Order** on an Inventory row opens a quantity and expected delivery date form. The quantity defaults to the item's configured reorder quantity or 25. The date defaults to today plus lead time. Confirming creates a shipment in MongoDB. **Order today** on the dashboard opens a separate draft in Inventory. Saving that draft stores it in the page's React state for the visit.
+## Demand Forecasting and Stock Status
 
-[Shared form markup](frontend/dashboard/index.html) · [Sale controller](backend/controllers/saleController.js) · [Sales display](frontend/src/pages/Sales.jsx) · [Inventory order and draft handling](frontend/src/Inventory.jsx)
+Inventory calculates status from the item and sales lists. The Dashboard summary applies the same rules on the server. Both use the trailing 30 calendar days through today, even when the dashboard chart is set to 7D. Sales before the window count as history and contribute zero units to the calculation. [Inventory](FE/src/Inventory.jsx) · [Dashboard controller](CE2/controllers/dashboardController.js)
 
-### Demand forecasting
-
-The dashboard summary and Inventory calculate stock status using the trailing 30 calendar days, including today. The 7-day and 30-day chart toggle controls the displayed stock movement period. [Dashboard calculations](backend/controllers/dashboardController.js) · [Inventory calculations](frontend/src/Inventory.jsx)
-
-| Step | Current rule |
+| Measure | Calculation |
 | --- | --- |
-| Average daily demand | Units sold during the 30-day window divided by 30. Days with zero sales count in the denominator. |
-| Reorder point (ROP) | `average daily demand × supplier lead time in days + safety stock`. Inventory rounds the displayed ROP up. |
-| Days of stock | `current stock ÷ average daily demand` when demand is positive. Inventory omits an unbounded estimate when there is stock and zero demand. |
-| No Data | No sales recorded through today and zero stock, or both demand and ROP are zero. This check runs first. |
-| Critical | Stock is zero, stock is at or below a positive safety-stock threshold, or two days of stock or less remain. |
-| Reorder / Healthy | A remaining item is Reorder if stock is at or below ROP, and Healthy otherwise. |
-| Dashboard order suggestion | Selects the Critical or Reorder item with the fewest days of stock. Suggested quantity uses the configured reorder quantity or the ROP rounded up. |
+| Average daily demand | Units sold in the 30-day window ÷ 30, including days with no sales. |
+| Reorder point (ROP) | Average daily demand × the item’s stored `leadTimeDays` + the item’s `safetyStock`. Threshold comparisons use the raw ROP. Inventory rounds the displayed ROP up. |
+| Days of stock | Current stock ÷ average daily demand. If demand is zero, zero stock gives zero days and positive stock has no finite estimate. Inventory shows finite estimates rounded to one decimal place. |
 
-With 60 units sold over 30 days, seven days of lead time, and five units of safety stock, demand is 2 units/day and the reorder point is 19. Stock of 5 is Critical, 19 is Reorder, and 20 is Healthy.
+The first matching rule determines the status.
 
-The stock movement chart groups sale units by sale date. Its restock series counts in-transit shipments on their creation date and received shipments on their receipt date. The dashboard card labeled “Arriving today” selects the earliest in-transit shipment expected today or later. [Summary controller](backend/controllers/dashboardController.js) · [Daily actions](frontend/src/components/dashboard/DailyActionStrip.jsx)
-
-## 6. API Endpoints / Routes
-
-Express accepts JSON. Protected routes expect `Authorization: Bearer <JWT>` and return 401 when the session fails verification.
-
-| Method | Path | Auth | Request and response |
-| --- | --- | --- | --- |
-| GET | `/` and `/api/health` | Public | Root returns a plain-text API status. Health returns `{"status":"ok"}` when the HTTP listener responds. |
-| POST | `/api/auth/register` | Public | Accepts `name`, `email`, and `password`. Returns HTTP 201 with `_id`, `name`, `email`, and `token`. |
-| POST | `/api/auth/login` | Public | Accepts `email` and `password`. Returns the same account and token fields. |
-| GET | `/api/items` and `/api/items/:id` | Bearer | Lists owned items newest first or retrieves one owned item. |
-| POST | `/api/items` | Bearer | Creates an item from `name`, `sku`, stock and lead-time fields, reorder quantity, price, profit, and optional expiry. See the field names in section 7. Returns HTTP 201. |
-| PUT | `/api/items/:id` | Bearer | Applies supplied fields and returns the saved item. A supplied `currentStock` sets its absolute stock level. |
-| DELETE | `/api/items/:id` | Bearer | Deletes the item and its associated sales and shipments. Returns `{ message, deletedId }`. |
-| GET | `/api/sales` | Bearer | Lists sales by sale date, then creation time, in descending order. Includes the associated item's name, SKU, and current stock when available. |
-| POST | `/api/sales` | Bearer | Accepts `itemId` or `item`, `quantitySold` or `quantity`, and `date`. Rejects insufficient stock and returns HTTP 201 with `{ sale, remainingStock }` on success. |
-| GET | `/api/shipments` | Bearer | Lists shipments newest first with the associated item's name, SKU, and current stock when available. |
-| POST | `/api/shipments` | Bearer | Accepts `itemId` or `item`, `quantity`, `expectedDate`, and optional `supplierName` and `shipmentCode`. Returns a new in-transit shipment with HTTP 201. |
-| PATCH | `/api/shipments/:id/receive` | Bearer | Marks an in-transit shipment received and increments item stock in one transaction. Returns `{ shipment, updatedItem }`. |
-| PATCH | `/api/shipments/:id/not-received` | Bearer | Marks an in-transit shipment not received. Stock stays at its current level. Returns `{ shipment }`. |
-| GET | `/api/dashboard/summary` | Bearer | Accepts `range=7d` (default) or `range=30d`, with optional `today` in `YYYY-MM-DD` format and `timeZone`. Returns `kpis`, `stockMovement`, `inventoryHealth`, `dailyActions`, and `sidebarCounts`. |
-
-[Route mounts](backend/server.js) · [Auth routes](backend/routes/authRoutes.js) · [Item routes](backend/routes/itemRoutes.js) · [Sale routes](backend/routes/saleRoutes.js) · [Shipment routes](backend/routes/shipmentRoutes.js) · [Dashboard routes](backend/routes/dashboardRoutes.js)
-
-## 7. Database Models / Schemas
-
-Mongoose adds an ObjectId `_id` and `createdAt`/`updatedAt` timestamps to each model.
-
-| Model / collection | Fields and constraints | Relationships and indexes |
+| Priority | Status | Condition |
 | --- | --- | --- |
-| `User` / `users` | Required `name`, `email`, and `password`. Email is trimmed and lowercased. New or changed passwords are hashed with bcrypt. | Unique email. |
-| `Item` / `items` | Required `user`, `name`, and `sku`. `currentStock`, `leadTimeDays`, `safetyStock`, `reorderQty`, `unitPrice`, and `unitProfit` are nonnegative numbers with defaults of zero. `expiryDate` defaults to null. | References the owner. Unique compound index on `user` and `sku`. |
-| `Sale` / `sales` | Required `user`, `item`, `quantitySold` of at least 1, and `date` in `YYYY-MM-DD` string format. `unitPriceAtSale` and `unitProfitAtSale` are optional snapshots and default to null. | References the owner and item. Indexed by owner and descending sale date. |
-| `Shipment` / `shipments` | Required `user`, `item`, finite `quantity` of at least 1, and a valid `expectedDate` in `YYYY-MM-DD` format. Defaults include a generated `SHP-` code, supplier name `Direct Supplier`, status `in_transit`, and `receivedAt: null`. Other statuses are `received` and `not_received`. | References the owner and item. Indexed by owner, status, and expected date. |
+| 1 | No Data | Zero stock with no sales recorded through today, or zero demand and zero ROP. |
+| 2 | Critical | Zero stock, stock at or below a positive safety-stock threshold, or at most two days of stock. |
+| 3 | Reorder | Stock at or below ROP. |
+| 4 | Healthy | Every remaining item. |
 
-[User model](backend/models/User.js) · [Item model](backend/models/Item.js) · [Sale model](backend/models/Sale.js) · [Shipment model](backend/models/Shipment.js)
+With 60 units sold over 30 days, seven days of item lead time, and five units of safety stock, demand is 2 units/day and ROP is 19. Stock of 5 is Critical, 19 is Reorder, and 20 is Healthy. Inventory filters by All, Critical, or Reorder, searches by item name or SKU, and sorts Critical first, then Reorder, Healthy, and No Data. Within each status it sorts by the displayed days of stock, with missing estimates last. [Inventory table](FE/src/components/dashboard/PriorityWatchlist.jsx) · [Inventory view](FE/src/Inventory.jsx)
 
-### Browser storage
+## Dashboard Summary
 
-The browser stores `token` and the display labels `loggedInOwnerName`, `loggedInEmail`, and `loggedInBusinessName`. The shared storage helper maintains `inventory_items` and `sales_log` caches for the older form code. The current React views read account data from the API. The helper still contains compatibility functions for the earlier browser-only `registered_users` store. [Storage helper](frontend/reorder-tool/js/storage.js) · [React API client](frontend/src/services/api.js)
+`GET /api/dashboard/summary` accepts `range=7d` (default) or `range=30d`. The React client also sends its local `today` in `YYYY-MM-DD` and its IANA `timeZone`. An invalid range returns HTTP 400. A missing or invalid `today` uses the current date in the requested time zone. A missing or invalid `timeZone` uses the server's time zone. [API client](FE/src/services/api.js) · [Dashboard controller](CE2/controllers/dashboardController.js)
 
-## 8. Environment Variables & Setup
-
-| Key | Where | Purpose |
-| --- | --- | --- |
-| `MONGO_URI` | `backend/.env` | Required. MongoDB connection URI. The API exits if the connection cannot be established. |
-| `JWT_SECRET` | `backend/.env` | Required for signing and verifying session tokens. |
-| `PORT` | `backend/.env` | API port. Defaults to 5000. |
-| `CLIENT_URL` | `backend/.env` | Optional comma-separated browser origins. The API also allows HTTP origins on `localhost` or `127.0.0.1`, Vercel subdomains, and requests without an Origin header. |
-| `NODE_ENV` | API environment | Optional. Setting it to `production` suppresses stack traces from the final Express error middleware. |
-| `VITE_API_URL` | `frontend/.env.local` or build environment | Optional API base URL override. Vite applies it to the React app and shared page scripts. The default API base URL points to Render. |
-
-[API environment template](backend/.env.example) · [Frontend environment template](frontend/.env.example) · [Server configuration](backend/server.js) · [Vite configuration](frontend/vite.config.mjs)
-
-### Run the full stack locally
-
-Use Node.js 22 or newer, npm, and a reachable MongoDB instance. Use MongoDB Atlas or a local replica set for the shipment receipt flow, which uses a MongoDB transaction.
-
-Run the following in PowerShell from the repository root. The copy commands preserve any existing local configuration.
-
-```powershell
-npm.cmd --prefix backend ci
-npm.cmd --prefix frontend ci
-
-if (-not (Test-Path -LiteralPath backend/.env)) {
-    Copy-Item -LiteralPath backend/.env.example -Destination backend/.env
-}
-if (-not (Test-Path -LiteralPath frontend/.env.local)) {
-    Copy-Item -LiteralPath frontend/.env.example -Destination frontend/.env.local
-}
-```
-
-Set `MONGO_URI` and `JWT_SECRET` in `backend/.env` and make sure `frontend/.env.local` sets `VITE_API_URL=http://localhost:5000`, or use the port configured for the API.
-
-```powershell
-npm.cmd run dev
-```
-
-In a second terminal, start the frontend.
-
-```powershell
-npm.cmd run dev:frontend
-```
-
-Open `http://localhost:5173/` or the URL Vite prints. It redirects to the landing page. `http://localhost:5000/api/health` checks the HTTP listener. Check the API startup log for the MongoDB connection result. [Root npm scripts](package.json) · [DB connector](backend/config/db.js) · [Shipment receipt controller](backend/controllers/shipmentController.js)
-
-### Build and deploy
-
-Run `npm.cmd run build` from the root to generate `frontend/dist/`. To serve that build locally, run `npm.cmd --prefix frontend run preview`. Both Vercel configurations deploy the Vite output, redirect `/` to `/landing-page/`, and rewrite direct requests for `/inventory` and `/sales` to the dashboard shell. The root configuration installs dependencies in `frontend/` and serves `frontend/dist/`. The frontend-root configuration serves `dist/`. [Root Vercel configuration](vercel.json) · [Frontend Vercel configuration](frontend/vercel.json) · [Vite configuration](frontend/vite.config.mjs)
-
-## 9. Current Progress & Pending Work
-
-| Area | Remaining work or current limitation |
+| Response key | Fields and behavior |
 | --- | --- |
-| Inventory editing | The API can update item details and set stock by ID. The app supports adding items through the shared form and ordering and removing items through Inventory. An edit or manual stock adjustment screen is still pending. |
-| Purchasing | Confirming an order records an inbound shipment for internal tracking. Supplier records, supplier communication, and saved purchase-order drafts remain pending. The dashboard's order draft lasts for the current Inventory visit. |
-| Navigation and accounts | Reports, Suppliers, and Settings display placeholders. Google sign-in and the remember-device option are incomplete. The signup role is a form field only, and the business name is stored in the browser as a display label. |
-| Landing page | Pricing cards and the FAQ describe CSV import, email/SMS alerts, and webhooks. These features remain unimplemented. The Privacy, Terms, and Contact links are placeholders. |
-| Sales and deletion consistency | The API rejects overselling and atomically decrements stock. The sale insert is a separate write, so an insert failure can leave stock decremented. Item deletion and related-record cleanup also use separate writes. Server-side sale date validation checks the string format only. |
-| Automated checks | Neither package defines an npm test script. The older Node logic script uses CommonJS under the frontend's ES-module package and stops before its assertions with `require is not defined`. The older browser storage assertions also assume synchronous helpers. |
-| Repository guidance | The README describes the earlier browser-only phase. Use section 8 of this document to run the current stack. |
+| `kpis` | `totalInventoryValue`, `todaySalesRevenue`, `revenueChangePct`, `todayProfit`, `profitChangePct`, `todaySalesUnits`, `salesChangePct`, `reorderCount`, `criticalCount`, and `criticalItems` (up to three names). Revenue and profit use sale-time values with current item values as the fallback for older sales. Change percentages compare with yesterday. A zero yesterday baseline yields `null` for revenue and profit and `0` for units. The Items Needing Reorder card sums `reorderCount` and `criticalCount`. |
+| `stockMovement` | `range`, `series` with one `{ label, date, sold, restocked }` per calendar day, `totalSold`, `totalRestocked`, and `avgVelocity` (total units sold ÷ range days). The sales series uses the stored sale date. The restock series includes received shipments on the local receipt date. |
+| `inventoryHealth` | `totalItems`, rounded `healthyPct`, and `counts` for `healthy`, `reorder`, `critical`, and `noData`. The donut displays the healthy share and can reveal the total SKU count. |
+| `dailyActions.orderToday` | The most urgent Critical or Reorder item, or `null`. Critical items come first. Days of stock and then name break ties. The object contains `itemId`, `name`, `sku`, `leadTimeDays`, `supplier`, `daysLeft`, and a positive whole-number `suggestedQty`. The action opens the order dialog. |
+| `dailyActions.arrivingToday` | The earliest in-transit shipment, or `null`. Ties use creation time and then ID. Its `shipmentId`, `shipmentCode`, `summary`, `expectedDate`, and `status` drive the card’s label and **Mark received** action. |
+| `dailyActions.expiringSoon` | `count` and `items` with `itemId`, `name`, `sku`, and `expiryDate`, ordered by expiry. The window includes today through seven days ahead. The card links to Inventory. |
+| `sidebarCounts` | `inventory` is the SKU count, `shipments` is the in-transit count, and `hasCritical` controls the Inventory badge’s critical indicator. |
 
-[Inventory](frontend/src/Inventory.jsx) · [Sidebar](frontend/src/components/Sidebar.jsx) · [Placeholder rendering](frontend/src/main.jsx) · [Landing page](frontend/landing-page/index.html) · [Sale writes](backend/controllers/saleController.js) · [Item deletion](backend/controllers/itemController.js) · [Node logic script](frontend/reorder-tool/tests/test-logic.js) · [Browser storage tests](frontend/reorder-tool/tests/storage.test.js) · [README](README.md)
+[Summary controller](CE2/controllers/dashboardController.js) · [Dashboard view](FE/src/Dashboard.jsx) · [KPI strip](FE/src/components/dashboard/KpiStrip.jsx) · [Action cards](FE/src/components/dashboard/DailyActionStrip.jsx)
 
-### Verification and scan scope
+## Sales, Suppliers, and Shipments
 
-The December 3, 2026 source review covered the current frontend entry points, forms, API routes, models, environment templates, and build and deployment settings. All 32 tracked `.js` and `.mjs` files passed `node --check`. The Vite production build passed with a local API URL override. The build output included the landing, login, and signup pages, the compiled dashboard assets, and the overridden browser API configuration. The legacy Node test failed before its assertions. Browser workflows, live MongoDB operations, and deployed services remain unverified by this review.
+- **Sales ledger.** The shared **Log Sale** form submits the item ID, quantity, and sale date, defaulting the date to the browser’s current day. The ledger displays the stored date and the local 12-hour time from `createdAt`. Search matches item name or SKU, while the header totals include every loaded sale. Revenue and profit use the per-unit values captured at entry, with current item values used when a legacy sale lacks snapshots. [Log Sale form](FE/src/components/WorkspaceForms.jsx) · [Sale controller](CE2/controllers/saleController.js) · [Sales view](FE/src/pages/Sales.jsx)
+- **Supplier links.** An item can reference one supplier using `Item.supplier`. The supplier list derives `linkedItems` from those references. The directory searches by vendor name, phone, or email. Creating or editing a supplier can assign owned items by `linkedItemIds`, including moving items from another supplier. During an update, omitting that array preserves the current links and passing an empty array unlinks every item from that supplier. Deleting a supplier clears its links and keeps the items in inventory. Add Item offers the supplier list and a **No supplier** option. [Supplier controller](CE2/controllers/supplierController.js) · [Item model](CE2/models/Item.js) · [Suppliers view](FE/src/pages/Suppliers.jsx) · [Add Item supplier field](FE/src/components/AddItemSupplierField.jsx)
+- **Order and arrival.** Inventory’s row-level **Order** and the Dashboard’s **Order today** open the same dialog. Quantity defaults to the item’s reorder quantity in Inventory or the dashboard’s suggestion, with a fallback of 25 when that value is zero or absent. The linked supplier’s lead time is rounded up and added to the browser’s current calendar date. If the item has no linked supplier, **Direct Supplier** uses the item’s own lead time. The operator can override the arrival date. Confirmation creates an `in_transit` shipment with the supplier’s name saved on the shipment. [Order dialog](FE/src/components/OrderDialog.jsx) · [Inventory view](FE/src/Inventory.jsx) · [Dashboard](FE/src/Dashboard.jsx) · [Shipment controller](CE2/controllers/shipmentController.js)
+- **Arrival outcomes.** The Shipments list shows order code, item, expected date, quantity, supplier, and state. **Received** records the receipt timestamp and adds stock in one MongoDB transaction. **Not received** updates the state without adding stock. Both actions apply only to in-transit shipments, and finalized rows show their outcome. [Shipments view](FE/src/pages/Shipments.jsx) · [Shipment controller](CE2/controllers/shipmentController.js)
+
+## Report Calculations and Exports
+
+Reports fetches the items, sales, and shipments lists and assembles the report in the browser. The default 30D and the 7D presets are inclusive through today. All time is unbounded. Custom requires both dates, with From on or before To. [Reports view](FE/src/pages/Reports.jsx) · [Report calculations](FE/src/pages/reportData.js)
+
+| Report section | Scope and calculation |
+| --- | --- |
+| Period P&L | Sales selected by stored sale date. Revenue is the sum of quantity × per-unit price, profit is the sum of quantity × per-unit profit, and margin is profit ÷ revenue × 100 with a zero result at zero revenue. Units Moved sums quantities and its order count is the number of sale records. |
+| Inventory Valuation | Current warehouse snapshot across all items. Total stock value is stock × current unit price, and potential profit is stock × current unit profit. Expiry Value at Risk adds the stock value of items with expiry dates from today through 30 days ahead, inclusive. |
+| Shipment Fulfillment Audit | Orders selected by the browser-local date of shipment creation. Counts use each selected shipment’s current status. Received and Not Received show their percentage of orders in the period, and missed units sum the quantities of `not_received` shipments. |
+| Top Performers | Sales grouped by SKU where available, then sorted by profit descending. Rows show units, revenue, profit, and margin. |
+| Dead Stock / Slow Movers | Current SKUs with no sales in the selected period, sorted by stock value descending. The table’s Tied-Up Capital column uses the current stock multiplied by the unit price. |
+
+**Print / PDF** opens the browser’s print dialog. The print stylesheet hides navigation and export controls, expands the tables, and prints both SKU views. The browser can print to paper or save a PDF. [Report controls](FE/src/pages/Reports.jsx) · [Report print styles](FE/src/pages/Reports.module.css)
+
+| CSV download | Contents |
+| --- | --- |
+| Sales Ledger | Sales in the selected period with date, SKU, item name, units, per-unit price and profit, revenue, and profit. |
+| Inventory Valuation | All current SKUs with stock, unit price and profit, valuation, expiry, and value at risk. |
+| Shipment Log | All shipments across dates and statuses with code, local date placed, expected date, local received date when present, SKU, item name, quantity, supplier, and status. |
+
+Downloads use UTF-8 with a byte order mark and a filename of the form `stockwise-<export>-YYYY-MM-DD.csv`. The writer quotes text and prefixes text that resembles a spreadsheet formula. [CSV controls](FE/src/pages/Reports.jsx) · [CSV writer](FE/src/pages/reportData.js)
+
+## Calendar Dates and Consistency
+
+- **Calendar dates and timestamps.** Sales and shipments validate real `YYYY-MM-DD` calendar dates. Expiry dates keep the day entered by the operator. Dashboard and Reports use the browser time zone to group shipment events. Dashboard, Inventory, and Reports advance their current-day windows at local midnight. [Date helpers](FE/src/services/localDate.js) · [Dashboard controller](CE2/controllers/dashboardController.js) · [Report calculations](FE/src/pages/reportData.js)
+- **Sales and item deletion.** A sale commits its record and the sufficient-stock decrement together. Deleting an item removes its sales and shipments in the same transaction. Historical records with missing item references display **Deleted Item** and use sale-time prices when available. [Sale controller](CE2/controllers/saleController.js) · [Item controller](CE2/controllers/itemController.js)
+- **Transactional operations.** Shipment creation verifies the owned item while recording the shipment. Receipt atomically claims an in-transit shipment and commits its status and stock increment together. The Not received action also requires an in-transit shipment. A missing item rolls back the receipt. Item and supplier link changes also use transactions when they write across collections. [Shipment controller](CE2/controllers/shipmentController.js) · [Item controller](CE2/controllers/itemController.js) · [Supplier controller](CE2/controllers/supplierController.js)
+
+## Feature Boundaries and Legacy Files
+
+| Area | Current behavior |
+| --- | --- |
+| Inventory maintenance | The API supports item edits and absolute stock changes by ID. The workspace’s inventory controls expose item creation, ordering, and removal. [Item controller](CE2/controllers/itemController.js) · [Inventory view](FE/src/Inventory.jsx) |
+| Purchasing | Confirm Order records an inbound shipment for internal tracking. Supplier contact details are maintained in the directory. [Order dialog](FE/src/components/OrderDialog.jsx) · [Suppliers view](FE/src/pages/Suppliers.jsx) |
+| Accounts and navigation | Settings renders a placeholder. The Google sign-in button shows an informational message. StockWise saves the warehouse name on the account. The role selector is used only by the registration form. [Application routes](FE/src/App.jsx) · [Login](FE/src/pages/Login.jsx) · [Registration](FE/src/pages/Register.jsx) |
+| Public landing page | The stock animation, pricing, and FAQ are static marketing content. CSV import, email/SMS alerts, and webhooks mentioned on that page have no implemented workflow. [Landing page](FE/src/pages/Landing.jsx) |
+| Older frontend utilities | The archive includes the earlier storage adapter and standalone forecast functions. The current Inventory and Dashboard calculate demand in their own live paths. [Archived storage helper](CE1/archived-frontend/reorder-tool/js/storage.js) · [Archived forecast](CE1/archived-frontend/dashboard/js/forecast.js) · [Inventory](FE/src/Inventory.jsx) · [Dashboard controller](CE2/controllers/dashboardController.js) |
+
+The root, frontend, and backend packages have no npm test script. The archived browser runner has assertions that treat asynchronous storage methods as synchronous. Manual request examples are available in the API smoke checks. [Archived storage checks](CE1/archived-frontend/reorder-tool/tests/) · [API smoke checks](test.md)

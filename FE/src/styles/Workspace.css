@@ -1,0 +1,767 @@
+/* ================================================================
+   StockWise — Dashboard Page Stylesheet
+   dashboard/css/dashboard.css
+   Full-featured inventory dashboard matching the reference design.
+   All values use CSS custom properties shared across the project.
+   ================================================================ */
+
+/* ----------------------------------------------------------------
+   1. DESIGN TOKENS  (identical to the rest of the project)
+   ---------------------------------------------------------------- */
+:root:where(:has(.workspace)) {
+  /* -- Brand Colors -- */
+  --ink-navy:           #1c2430;
+  --paper:              #f6f4ef;
+  --warehouse-amber:    #c77d2e;
+  --sage:               #6e9075;
+  --rust-red:           #b5482f;
+  --slate-gray:         #9ca3af;
+
+  /* -- Surface Palette -- */
+  --surface:                    #f8f9ff;
+  --surface-dim:                #d4dae7;
+  --surface-container-lowest:   #ffffff;
+  --surface-container-low:      #eef4ff;
+  --surface-container:          #e7eefb;
+  --surface-container-high:     #e2e8f5;
+  --surface-container-highest:  #dce3f0;
+  --on-surface:                 #151c25;
+  --on-surface-variant:         #45474c;
+  --outline:                    #75777c;
+  --outline-variant:            #c5c6cc;
+
+  /* -- Primary -- */
+  --primary:            #060e1a;
+  --on-primary:         #ffffff;
+  --primary-container:  #1c2430;
+
+  /* -- Secondary (Amber) -- */
+  --secondary:            #8c4f00;
+  --on-secondary:         #ffffff;
+  --secondary-container:  #fca956;
+  --secondary-fixed:      #ffdcbf;
+
+  /* -- Tertiary (Sage/Green) -- */
+  --tertiary-fixed:             #c7eccc;
+  --on-tertiary-container:      #709377;
+  --on-tertiary-fixed:          #01210e;
+  --on-tertiary-fixed-variant:  #2e4e37;
+
+  /* -- Error -- */
+  --error:              #ba1a1a;
+  --error-container:    #ffdad6;
+  --on-error-container: #93000a;
+
+  /* -- Typography -- */
+  --font-headline: 'Space Grotesk', sans-serif;
+  --font-body:     'Inter', sans-serif;
+  --font-mono:     'JetBrains Mono', monospace;
+
+  --fs-display-lg:  48px;
+  --fs-headline-lg: 32px;
+  --fs-headline-md: 20px;
+  --fs-body-lg:     18px;
+  --fs-body-md:     16px;
+  --fs-data-mono:   14px;
+  --fs-label-caps:  12px;
+
+  --lh-display:  1.1;
+  --lh-headline: 1.2;
+  --lh-body:     1.5;
+  --lh-mono:     1.4;
+
+  /* -- Spacing -- */
+  --unit:           4px;
+  --stack-sm:       8px;
+  --stack-md:       16px;
+  --stack-lg:       32px;
+  --gutter:         16px;
+  --margin-mobile:  16px;
+  --margin-desktop: 32px;
+
+  /* -- Effects -- */
+  --border-width: 2px;
+  --shadow-hard: 4px 4px 0 0 var(--ink-navy);
+
+  /* -- Transitions -- */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+}
+
+/* ----------------------------------------------------------------
+   2. RESET & BASE
+   ---------------------------------------------------------------- */
+:where(.workspace) *,
+:where(.workspace) *::before,
+:where(.workspace) *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html:where(:has(.workspace)) {
+  font-size: 16px;
+  height: 100%;
+}
+
+body:where(:has(.workspace)) {
+  font-family: var(--font-body);
+  font-size: var(--fs-body-md);
+  line-height: var(--lh-body);
+  color: var(--on-surface);
+  background-color: var(--surface-container-lowest);
+  height: 100vh;
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+:where(.workspace) a {
+  text-decoration: none;
+  color: inherit;
+}
+
+:where(.workspace) button {
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+  background: none;
+}
+
+/* ----------------------------------------------------------------
+   3. TOP NAVBAR
+   ---------------------------------------------------------------- */
+:where(.workspace) .navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--margin-desktop);
+  height: 64px;
+  background-color: var(--ink-navy);
+  border-bottom: var(--border-width) solid var(--primary);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  :where(.workspace) .navbar { padding: 0 var(--margin-mobile); }
+}
+
+:where(.workspace) .navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--stack-sm);
+}
+
+:where(.workspace) .navbar__icon {
+  font-family: 'Material Symbols Outlined';
+  font-variation-settings: 'FILL' 1, 'wght' 600;
+  font-size: 28px;
+  color: var(--warehouse-amber);
+  line-height: 1;
+  display: inline-block;
+}
+
+:where(.workspace) .navbar__wordmark {
+  font-family: var(--font-headline);
+  font-size: var(--fs-headline-md);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-primary);
+}
+
+/* Action buttons in navbar */
+:where(.workspace) .navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--stack-md);
+}
+
+:where(.workspace) .navbar__user-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label-caps);
+  font-weight: 500;
+  color: var(--slate-gray);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+/* ── Action Buttons (Add Item / Log Sale) ── */
+:where(.workspace) .btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-headline);
+  font-size: var(--fs-label-caps);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background-color: var(--secondary-container);
+  color: var(--primary);
+  border: var(--border-width) solid var(--primary);
+  padding: 6px 16px;
+  box-shadow: 2px 2px 0 0 var(--primary);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+:where(.workspace) .btn-action:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 0 var(--primary);
+}
+
+:where(.workspace) .btn-action:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+:where(.workspace) .btn-action .material-symbols-outlined {
+  font-size: 18px;
+  font-variation-settings: 'FILL' 1;
+}
+
+@media (max-width: 600px) {
+  :where(.workspace) .btn-action span:not(.material-symbols-outlined) { display: none; }
+  :where(.workspace) .btn-action { padding: 6px 10px; }
+}
+
+/* ── Log Out Button ── */
+:where(.workspace) .btn-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--unit);
+  font-family: var(--font-headline);
+  font-size: var(--fs-label-caps);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-primary);
+  border: var(--border-width) solid var(--outline-variant);
+  padding: var(--unit) var(--stack-md);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+:where(.workspace) .btn-logout:hover,
+:where(.workspace) .btn-logout:focus-visible {
+  background-color: var(--warehouse-amber);
+  border-color: var(--warehouse-amber);
+  color: var(--primary);
+  outline: none;
+}
+
+:where(.workspace) .btn-logout__icon {
+  font-family: 'Material Symbols Outlined';
+  font-variation-settings: 'FILL' 0;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-block;
+}
+
+:where(.workspace) .navbar__divider {
+  width: 1px;
+  height: 24px;
+  background-color: var(--outline);
+  opacity: 0.4;
+  margin: 0 4px;
+}
+
+/* ----------------------------------------------------------------
+   4. LAYOUT — SIDEBAR + MAIN
+   ---------------------------------------------------------------- */
+:where(.workspace) .dashboard-layout {
+  --layout-gutter: 24px;
+  --sidebar-width: 216px;
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+  gap: var(--layout-gutter);
+  padding: var(--layout-gutter);
+  overflow: hidden;
+  background-color: #f4f5f7;
+}
+
+@media (max-width: 768px) {
+  :where(.workspace) .dashboard-layout { --layout-gutter: var(--margin-mobile); }
+}
+
+/* ── Sidebar ── */
+:where(.workspace) .sidebar {
+  --sidebar-ink: #131a22;
+  --sidebar-divider: #e2e8f0;
+  --sidebar-muted: #64748b;
+  --sidebar-amber: #b45309;
+  --sidebar-amber-text: #92400e;
+  --sidebar-slate: #334155;
+  --sidebar-hover: #f1f5f9;
+  display: none;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  border: var(--border-width) solid var(--sidebar-ink);
+  border-radius: 0;
+  background-color: #fff;
+  color: var(--sidebar-ink);
+  flex-shrink: 0;
+}
+
+:where(.workspace) .sidebar__inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (min-width: 769px) {
+  :where(.workspace) .sidebar { display: flex; }
+}
+
+:where(.workspace) .sidebar__header {
+  display: flex;
+  justify-content: center;
+  padding: 16px var(--stack-md);
+  border-bottom: 1px solid var(--sidebar-divider);
+  background-color: #ebf3ff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+:where(.workspace) .sidebar__title {
+  font-family: var(--font-headline);
+  font-size: var(--fs-body-lg);
+  font-weight: 700;
+  line-height: var(--lh-headline);
+  text-wrap: balance;
+  text-transform: uppercase;
+}
+
+/* Navigation items */
+:where(.workspace) .sidebar__navigation { padding-inline: var(--stack-md); }
+:where(.workspace) .sidebar__group { padding-top: 16px; }
+
+:where(.workspace) .sidebar__group + .sidebar__group {
+  margin-top: 16px;
+  border-top: 1px solid var(--sidebar-divider);
+}
+
+:where(.workspace) .sidebar__eyebrow {
+  color: var(--sidebar-muted);
+  font: 700 10px/1.3 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+:where(.workspace) .sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  list-style: none;
+}
+
+:where(.workspace) .sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-inline-start: 4px solid transparent;
+  font-family: var(--font-headline);
+  font-size: var(--fs-label-caps);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sidebar-slate);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+:where(.workspace) .sidebar__link:hover {
+  background-color: var(--sidebar-hover);
+  color: var(--sidebar-ink);
+}
+
+:where(.workspace) .sidebar__link[aria-current='page'] {
+  border-inline-start-color: var(--sidebar-amber);
+  background-color: #fffbeb;
+  color: var(--sidebar-amber-text);
+}
+
+:where(.workspace) .sidebar__link[aria-current='page']:hover { background-color: #fef3c7; }
+:where(.workspace) .sidebar__link:focus-visible { outline: 2px solid var(--sidebar-amber); outline-offset: -2px; }
+
+:where(.workspace) .sidebar__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background-color: var(--sidebar-hover);
+  color: var(--sidebar-slate);
+  font: 700 10px/1 var(--font-mono);
+}
+
+:where(.workspace) .sidebar__badge[data-tone='amber'] { background-color: #fef3c7; color: var(--sidebar-amber-text); }
+:where(.workspace) .sidebar__critical-dot { width: 5px; height: 5px; border-radius: 50%; background-color: #be123c; }
+
+:where(.workspace) .sidebar__link .material-symbols-outlined {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  font-size: 18px;
+}
+
+:where(.workspace) .sidebar__profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px;
+  border-top: 1px solid var(--sidebar-divider);
+}
+
+:where(.workspace) .sidebar__profile-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: var(--sidebar-ink);
+  color: #fff;
+  font: 700 14px/1 var(--font-mono);
+}
+
+:where(.workspace) .sidebar__profile-info { flex: 1; min-width: 0; }
+
+:where(.workspace) .sidebar__profile-name,
+:where(.workspace) .sidebar__profile-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+:where(.workspace) .sidebar__profile-name { color: var(--sidebar-ink); font-size: 14px; font-weight: 600; }
+:where(.workspace) .sidebar__profile-email { color: var(--sidebar-muted); font-size: 12px; }
+
+@media (max-height: 700px) {
+  :where(.workspace) .sidebar__inner { gap: 16px; }
+  :where(.workspace) .sidebar__group { padding-top: 12px; }
+  :where(.workspace) .sidebar__group + .sidebar__group { margin-top: 12px; }
+  :where(.workspace) .sidebar__link { min-height: 32px; }
+}
+
+/* ── Main Content ── */
+:where(.workspace) .dashboard-main {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+:where(.workspace) .dashboard-main__scroll {
+  height: 100%;
+  /* Keep the scrollbar in the outer gutter. */
+  margin-inline-end: calc(-1 * var(--layout-gutter));
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+:where(.workspace) .dashboard-main__inner {
+  width: min(100%, 100cqw);
+}
+
+:where(.workspace) .dashboard-main__inner,
+:where(.workspace) #dashboard-content,
+:where(.workspace) #stockwise-dashboard {
+  height: 100%;
+}
+
+/* ----------------------------------------------------------------
+   5. WELCOME / NO-SESSION SECTIONS
+   ---------------------------------------------------------------- */
+:where(.workspace) .welcome-section {
+  display: none;
+  flex-direction: column;
+  gap: var(--stack-sm);
+  animation: workspace-section-appear 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+:where(.workspace) .welcome-section.visible {
+  display: flex;
+}
+
+:where(.workspace) .welcome-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--unit);
+}
+
+:where(.workspace) .welcome-eyebrow__icon {
+  font-family: 'Material Symbols Outlined';
+  font-variation-settings: 'FILL' 1;
+  font-size: 18px;
+  color: var(--warehouse-amber);
+  line-height: 1;
+  display: inline-block;
+}
+
+:where(.workspace) .welcome-eyebrow__text {
+  font-family: var(--font-headline);
+  font-size: var(--fs-label-caps);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+:where(.workspace) .welcome-heading {
+  font-family: var(--font-headline);
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: var(--lh-headline);
+  color: var(--primary);
+  text-transform: uppercase;
+}
+
+:where(.workspace) .welcome-biz {
+  font-family: var(--font-mono);
+  font-size: var(--fs-data-mono);
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ----------------------------------------------------------------
+   11. MODALS
+   ---------------------------------------------------------------- */
+:where(.workspace) .modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(6, 14, 26, 0.55);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: var(--margin-mobile);
+  animation: workspace-fadeIn 0.2s ease both;
+}
+
+:where(.workspace) .modal-backdrop.is-open {
+  display: flex;
+}
+
+:where(.workspace) .modal-card {
+  background-color: var(--surface-container-lowest);
+  border: var(--border-width) solid var(--primary);
+  box-shadow: 6px 6px 0 0 var(--primary);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: workspace-modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes workspace-fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes workspace-modalSlideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+:where(.workspace) .modal-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--stack-md) var(--stack-lg);
+  border-bottom: var(--border-width) solid var(--primary);
+  background-color: var(--surface-container);
+}
+
+:where(.workspace) .modal-card__title {
+  font-family: var(--font-headline);
+  font-size: var(--fs-headline-md);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+:where(.workspace) .modal-card__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border-width) solid var(--primary);
+  color: var(--primary);
+  font-family: 'Material Symbols Outlined';
+  font-size: 20px;
+  transition: background-color var(--transition-fast);
+}
+
+:where(.workspace) .modal-card__close:hover {
+  background-color: var(--surface-container-highest);
+}
+
+:where(.workspace) .modal-card__body {
+  padding: var(--stack-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-md);
+}
+
+/* Modal form fields */
+:where(.workspace) .modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+:where(.workspace) .modal-field__label {
+  font-family: var(--font-headline);
+  font-size: var(--fs-label-caps);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+:where(.workspace) .modal-field__input,
+:where(.workspace) .modal-field__select {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-data-mono);
+  color: var(--primary);
+  background-color: var(--surface-container-lowest);
+  border: var(--border-width) solid var(--outline-variant);
+  padding: 10px 12px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+:where(.workspace) .modal-field__input:focus,
+:where(.workspace) .modal-field__select:focus {
+  outline: none;
+  border-color: var(--warehouse-amber);
+  box-shadow: 0 0 0 2px rgba(199, 125, 46, 0.25);
+}
+
+:where(.workspace) .modal-field__input::placeholder {
+  color: var(--outline-variant);
+}
+
+/* Two-column row for modal fields */
+:where(.workspace) .modal-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--stack-md);
+}
+
+@media (max-width: 480px) {
+  :where(.workspace) .modal-field-row { grid-template-columns: 1fr; }
+}
+
+/* Error message inside modal */
+:where(.workspace) .modal-error {
+  font-family: var(--font-body);
+  font-size: var(--fs-data-mono);
+  color: var(--error);
+  min-height: 18px;
+}
+
+/* Submit button inside modal */
+:where(.workspace) .modal-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  font-family: var(--font-headline);
+  font-size: var(--fs-label-caps);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background-color: var(--ink-navy);
+  color: var(--on-primary);
+  border: var(--border-width) solid var(--primary);
+  padding: 12px;
+  box-shadow: 2px 2px 0 0 var(--primary);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  margin-top: var(--stack-sm);
+}
+
+:where(.workspace) .modal-submit:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 0 var(--primary);
+}
+
+:where(.workspace) .modal-submit:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+:where(.workspace) .modal-submit .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* ----------------------------------------------------------------
+   12. GAUGE STRIP (bottom decorative bar)
+   ---------------------------------------------------------------- */
+:where(.workspace) .gauge-strip {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  height: 8px;
+}
+
+:where(.workspace) .gauge-segment { flex: 1; }
+
+:where(.workspace) .gauge-segment--sage {
+  background-color: var(--on-tertiary-container, #709377);
+}
+
+:where(.workspace) .gauge-segment--amber {
+  background-color: var(--secondary);
+  border-left: 1px solid var(--primary);
+}
+
+:where(.workspace) .gauge-segment--rust {
+  background-color: var(--error);
+  border-left: 1px solid var(--primary);
+}
+
+/* ----------------------------------------------------------------
+   13. ANIMATIONS
+   ---------------------------------------------------------------- */
+@keyframes workspace-section-appear {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ----------------------------------------------------------------
+   14. FOCUS-VISIBLE GLOBAL
+   ---------------------------------------------------------------- */
+:where(.workspace) :focus-visible {
+  outline: 2px solid var(--warehouse-amber);
+  outline-offset: 2px;
+}

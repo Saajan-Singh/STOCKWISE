@@ -1,0 +1,60 @@
+html,
+body {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+#root,
+.landing-page,
+.login-page,
+.register-page,
+.workspace {
+  display: contents;
+}
+
+.brand-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.brand-link img {
+  height: 48px;
+  width: auto;
+}
+
+.brand-link__wordmark {
+  color: var(--secondary-container);
+  font-family: 'Inter', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-left: 4px;
+}
+
+.brand-link--terminal {
+  justify-content: center;
+  background-color: var(--ink-navy);
+  padding: 16px 24px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.brand-link--terminal img {
+  height: 60px;
+}
+
+.brand-link--terminal .brand-link__wordmark {
+  font-size: 32px;
+}
+
+.register-page .login-instead {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.landing-page .footer__brand img {
+  height: 48px;
+  width: auto;
+}

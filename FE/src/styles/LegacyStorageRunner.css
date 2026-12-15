@@ -1,0 +1,31 @@
+.legacy-storage-runner {
+  align-items: center;
+  background: #1c2430;
+  box-sizing: border-box;
+  color: #f6f4ef;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Courier New', Courier, monospace;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+.legacy-storage-runner h1 {
+  color: #c77d2e;
+  font-size: 1.4rem;
+  letter-spacing: 0.1em;
+  margin-bottom: 8px;
+}
+
+.legacy-storage-runner p {
+  color: #9ca3af;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: 520px;
+}
+
+.legacy-storage-runner code {
+  overflow-wrap: anywhere;
+}
